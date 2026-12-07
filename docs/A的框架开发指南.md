@@ -22,6 +22,12 @@ Java 文件位于 `android/app/src/main/java/com/yves/ich/`，布局位于 `andr
 - 体验页传入的 `shadow-figure`、`paper-cutting` 是开发用的素材和底图编号。B 接入作品列表后，用 `AppNavigator.openWork(this, workId)` 打开已有草稿，在画布读取 `WORK_ID`。数据格式见[作品契约](../contracts/works.md)。
 - C 可直接在 `server/` 和 `data/` 开发图鉴与认证接口，与 A/B 对齐[接口草案](../contracts/api.md)。登录表单通过空值校验后会提示“账号服务尚未接入”。认证接入点在 `LoginActivity.submit()`，布局预留了 `login_progress` 和 `login_status`。
 
+## 3D 展馆接入
+
+- 「体验 → 3D 展馆」调用 `AppNavigator.openViewer(from, assetId)`。传空值时打开青花瓷，`shadow-figure` 可直接定位到武将皮影。展馆的返回按钮关闭 `ViewerActivity`，回到进入前的体验页。
+- 当前版本使用 OpenGL ES 3.0 实时渲染，模型、贴图和古琴音频都随安卓应用打包在 `assets/viewer/`。这是原 36 帧方案的替代实现，展馆的「展品资料」可查看素材来源。
+- 展馆通过本地素材 ID 切换展品，无需向后端传模型、增加字段或新增 HTTP 接口。登录、图鉴和作品继续使用 [OpenAPI](openapi.json) 所列接口。
+
 ## 验收清单
 
 1. 冷启动进入图鉴。点“皮影戏 · 查看详情”，应看到编号 `shadow-puppetry`；点“返回”回到图鉴。
