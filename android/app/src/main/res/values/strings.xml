@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">遗境智游</string>
     <string name="discover">图鉴</string>
-    <string name="experience">体验皮影</string>
+    <string name="experience">体验</string>
     <string name="tab_experience">体验</string>
     <string name="profile">我的</string>
     <string name="welcome">遗境智游</string>
@@ -22,13 +22,13 @@
     <string name="music">音乐</string>
     <string name="reload">重试</string>
     <string name="stage">戏台</string>
-    <string name="gallery">展馆</string>
+    <string name="gallery">3D 展馆</string>
+    <string name="viewer_return">返回体验</string>
+    <string name="viewer_unsupported">3D 展馆需要支持 OpenGL ES 3.0 的设备。</string>
     <string name="create">创作</string>
     <string name="stage_title">灯亮，开戏</string>
     <string name="stage_copy">点亮幕布，看看影偶如何登台。</string>
     <string name="light_toggle">切换灯光</string>
-    <string name="gallery_title">皮影展馆</string>
-    <string name="gallery_copy">选择角色，观察头饰、衣纹和活动关节。</string>
     <string name="create_title">创作皮影</string>
     <string name="create_copy">选角色和颜色，再拖动影偶。也可以使用下方按钮调整位置。</string>
     <string name="scholar">书生</string>

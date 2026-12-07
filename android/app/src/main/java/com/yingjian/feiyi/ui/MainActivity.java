@@ -22,13 +22,14 @@ import com.google.android.material.snackbar.Snackbar;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.databinding.*;
+import com.yingjian.feiyi.navigation.AppNavigator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private static final int CATALOG_SLOTS = 50;
-    private enum Experience { STAGE, GALLERY, CREATE }
+    private enum Experience { STAGE, CREATE }
 
     private ActivityMainBinding shell;
     private FeiyiViewModel model;
@@ -49,7 +50,6 @@ public final class MainActivity extends AppCompatActivity {
     private Parcelable catalogPosition;
     private long detailId;
     private Experience experience = Experience.STAGE;
-    private final Work galleryFigure = new Work();
 
     @Override protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
@@ -64,7 +64,8 @@ public final class MainActivity extends AppCompatActivity {
             detailId = savedState.getLong("detail");
             registering = savedState.getBoolean("register");
             lit = savedState.getBoolean("lit");
-            experience = Experience.valueOf(savedState.getString("experience", Experience.STAGE.name()));
+            experience = Experience.CREATE.name().equals(savedState.getString("experience"))
+                    ? Experience.CREATE : Experience.STAGE;
         }
         shell.navigation.setOnItemSelectedListener(item -> {
             detailId = 0;
@@ -324,7 +325,7 @@ public final class MainActivity extends AppCompatActivity {
     private void showExperience() {
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
-        stage.gallery.setOnClickListener(view -> setExperience(Experience.GALLERY));
+        stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
         stage.light.setOnClickListener(view -> {
             lit = !lit;
@@ -335,7 +336,7 @@ public final class MainActivity extends AppCompatActivity {
         stage.shape.setOnCheckedStateChangeListener((group, checked) -> {
             if (updatingStage || checked.isEmpty()) return;
             int id = checked.get(0);
-            currentFigure().shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
+            model.draft.shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
             renderStage();
         });
         stage.palette.setOnCheckedStateChangeListener((group, checked) -> {
@@ -377,8 +378,6 @@ public final class MainActivity extends AppCompatActivity {
         renderStage();
     }
 
-    private Work currentFigure() { return experience == Experience.CREATE ? model.draft : galleryFigure; }
-
     private void move(float dx, float dy) {
         model.draft.x = ShadowArtView.clamp(model.draft.x + dx, .08f, .92f);
         model.draft.y = ShadowArtView.clamp(model.draft.y + dy, .22f, .78f);
@@ -389,16 +388,14 @@ public final class MainActivity extends AppCompatActivity {
         if (stage == null) return;
         boolean playing = experience == Experience.STAGE;
         boolean editing = experience == Experience.CREATE;
-        stage.heading.setText(playing ? R.string.stage_title : editing ? R.string.create_title : R.string.gallery_title);
-        stage.description.setText(playing ? R.string.stage_copy : editing ? R.string.create_copy : R.string.gallery_copy);
+        stage.heading.setText(playing ? R.string.stage_title : R.string.create_title);
+        stage.description.setText(playing ? R.string.stage_copy : R.string.create_copy);
         select(stage.stage, playing);
-        select(stage.gallery, experience == Experience.GALLERY);
         select(stage.create, editing);
         visible(stage.light, playing);
-        visible(stage.characters, !playing);
-        visible(stage.galleryInfo, experience == Experience.GALLERY);
+        visible(stage.characters, editing);
         visible(stage.editor, editing);
-        Work work = currentFigure();
+        Work work = model.draft;
         if (playing) {
             work = new Work();
             work.name = "host";
@@ -407,11 +404,6 @@ public final class MainActivity extends AppCompatActivity {
         stage.stageView.showWork(work, !playing || lit, editing);
         updatingStage = true;
         stage.shape.check("warrior".equals(work.shape) ? R.id.warrior : "lady".equals(work.shape) ? R.id.lady : R.id.scholar);
-        stage.galleryInfo.setText(switch (work.shape) {
-            case "warrior" -> "武生 · 对称的盔翎与扎靠，突出动作的力度。";
-            case "lady" -> "花旦 · 花冠和袖口常见镂刻纹样。";
-            default -> "书生 · 方巾与长衫，轮廓舒展。";
-        });
         if (editing) {
             stage.palette.check("indigo".equals(work.palette) ? R.id.indigo : "amber".equals(work.palette) ? R.id.amber : R.id.cinnabar);
             stage.rotation.setValue(Math.round(work.angle));
