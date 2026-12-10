@@ -1,0 +1,17 @@
+<resources>
+    <string name="craft_workshop">手作工坊</string>
+    <string name="paper_cutting">折纸剪花</string>
+    <string name="paper_workshop_copy">在四层折纸上剪一刀，展开看看对称的花样。</string>
+    <string name="paper_start">开始剪纸</string>
+    <string name="paper_back">返回</string>
+    <string name="paper_canvas_description">剪纸画布</string>
+    <string name="paper_folded_hint">从一条纸边划到另一条，或在纸内围一圈镂空。</string>
+    <string name="paper_open_hint">折回继续剪，或将展开的剪纸保存为透明 PNG。</string>
+    <string name="paper_cut_retry">再试一次。让划线两端接触纸边，或在纸内首尾相接。</string>
+    <string name="paper_undo">撤销</string>
+    <string name="paper_unfold">展开</string>
+    <string name="paper_refold">折回</string>
+    <string name="paper_save">保存</string>
+    <string name="paper_export_success">剪纸已保存</string>
+    <string name="paper_export_error">保存失败，请重试</string>
+</resources>

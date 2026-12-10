@@ -12,6 +12,14 @@
         android:theme="@style/Theme.Yingjian"
         android:usesCleartextTraffic="false">
         <activity
+            android:name=".feature.craft.CraftWorkshopActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".feature.craft.PaperCutActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".feature.viewer.ViewerActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
