@@ -1,5 +1,7 @@
 package com.yingjian.feiyi.feature.craft;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -13,6 +15,7 @@ import android.view.View;
 import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.yingjian.feiyi.R;
 
@@ -28,12 +31,16 @@ public final class PaperCutView extends View {
     private final RectF board = new RectF();
     private final float[] stroke = new float[PaperCutDocument.MAX_COORDINATES - 16];
     private final DashPathEffect cutMarks = new DashPathEffect(new float[] { .020f, .018f }, 0f);
+    private final DashPathEffect guideMarks = new DashPathEffect(new float[] { .026f, .017f }, 0f);
     private int size;
     private int pointer = -1;
     private float progress;
     private float scrapProgress = 1f;
     private boolean unfolded;
     private boolean sample;
+    private boolean lesson;
+    private int lessonFolds;
+    private float foldOrigin;
     private ValueAnimator animation;
     private ValueAnimator dropAnimation;
     private Runnable onChanged = () -> {};
@@ -49,32 +56,64 @@ public final class PaperCutView extends View {
         onInvalidCut = invalid;
     }
 
-    void showSample() {
+    void showSample(PaperCutPattern pattern) {
         sample = true;
-        // The outer lobes, petal-shaped holes, and dots all use the same cut paths as the editor.
-        paper.cut(new float[] { 0f, .84f, .12f, .80f, .23f, .84f, .38f, .80f, .48f, .71f,
-                .60f, .67f, .70f, .56f, .71f, .44f, .81f, .33f, .85f, .20f, .82f, .09f,
-                .86f, 0f, 1f, 0f, 1f, 1f, 0f, 1f }, null);
-        paper.cut(leaf(.075f, .075f, .39f, .37f, .28f, .03f, .03f, .26f), null);
-        paper.cut(leaf(.11f, .49f, .54f, .37f, .26f, .32f, .33f, .60f), null);
-        paper.cut(leaf(.20f, .18f, .65f, .14f, .42f, .03f, .48f, .27f), null);
-        paper.cut(leaf(.32f, .68f, .57f, .55f, .42f, .51f, .53f, .72f), null);
-        paper.cut(leaf(.44f, .22f, .57f, .27f, .54f, .16f, .43f, .34f), null);
+        pattern.cutSample(paper);
         progress = 1f;
         unfolded = true;
         invalidate();
+    }
+
+    void startLesson() {
+        lesson = true;
+        progress = 1f;
+        invalidate();
+    }
+
+    boolean isLesson() {
+        return lesson;
     }
 
     boolean isUnfolded() {
         return unfolded;
     }
 
-    boolean hasCuts() {
-        return paper.hasCuts();
+    int lessonFolds() {
+        return lessonFolds;
+    }
+
+    boolean isLessonFolding() {
+        return lesson && lessonFolds < 2;
+    }
+
+    boolean canUndo() {
+        return paper.hasCuts() && !isAnimating();
+    }
+
+    boolean canToggleFold() {
+        if (isAnimating()) return false;
+        if (lesson) return isLessonFolding() || paper.cutCount() == PaperCutLesson.GUIDES.length;
+        return unfolded || paper.hasCuts();
+    }
+
+    @StringRes int instruction() {
+        if (isLessonFolding()) {
+            return lessonFolds == 0 ? R.string.paper_lesson_fold_down : R.string.paper_lesson_fold_right;
+        }
+        if (lesson) {
+            PaperCutLesson.Guide guide = currentGuide();
+            return guide == null ? R.string.paper_lesson_reveal : guide.message;
+        }
+        return unfolded ? R.string.paper_open_hint : R.string.paper_folded_hint;
+    }
+
+    @StringRes int foldLabel() {
+        if (isLessonFolding()) return lessonFolds == 0 ? R.string.paper_fold_down : R.string.paper_fold_right;
+        return unfolded ? R.string.paper_refold : R.string.paper_unfold;
     }
 
     boolean canSave() {
-        return unfolded && hasCuts() && !paper.opened().isEmpty();
+        return unfolded && canUndo() && !paper.opened().isEmpty();
     }
 
     Path exportPath() {
@@ -85,14 +124,17 @@ public final class PaperCutView extends View {
         return paper.snapshot();
     }
 
-    void restore(ArrayList<float[]> saved, boolean open) {
+    void restore(ArrayList<float[]> saved, boolean open, boolean lessonActive, int folds) {
         paper.restore(saved);
+        lesson = lessonActive;
+        lessonFolds = folds;
         unfolded = open;
-        progress = open ? 1f : 0f;
+        progress = lesson ? foldedTarget() : open ? 1f : 0f;
         invalidate();
     }
 
     void undo() {
+        if (!canUndo()) return;
         clearScrap();
         paper.undo();
         invalidate();
@@ -100,17 +142,48 @@ public final class PaperCutView extends View {
     }
 
     void toggleFold() {
-        if (!paper.hasCuts() && !unfolded) return;
+        if (!canToggleFold()) return;
+        if (isLessonFolding()) {
+            advanceLessonFold();
+            return;
+        }
         cancelStroke();
         clearScrap();
+        lesson = false;
         unfolded = !unfolded;
-        if (animation != null) animation.cancel();
-        animation = ValueAnimator.ofFloat(progress, unfolded ? 1f : 0f);
-        animation.setDuration(840);
+        animateTo(unfolded ? 1f : 0f, 840);
+    }
+
+    private boolean isAnimating() {
+        return animation != null;
+    }
+
+    private float foldedTarget() {
+        return 1f - .5f * lessonFolds;
+    }
+
+    private void advanceLessonFold() {
+        pointer = -1;
+        lessonFolds++;
+        animateTo(foldedTarget(), 420);
+    }
+
+    private void animateTo(float target, int milliseconds) {
+        animation = ValueAnimator.ofFloat(progress, target);
+        animation.setDuration(milliseconds);
         animation.setInterpolator(new LinearInterpolator());
         animation.addUpdateListener(step -> {
             progress = (float) step.getAnimatedValue();
             invalidate();
+        });
+        animation.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator ended) {
+                animation = null;
+                progress = target;
+                invalidate();
+                onChanged.run();
+            }
         });
         animation.start();
         onChanged.run();
@@ -132,18 +205,20 @@ public final class PaperCutView extends View {
         float cy = getHeight() * .5f;
         board.set(cx - outer * .5f, cy - outer * .5f, cx + outer * .5f, cy + outer * .5f);
         if (!sample) renderer.bench(canvas, getWidth(), getHeight());
-        float side = outer * (.76f - .26f * progress);
+        float side = sheetSide(progress);
         if (side <= 0f) return;
-        float hingeX = cx - side * .5f * (1f - progress);
-        float hingeY = cy - side * .5f * (1f - progress);
         canvas.save();
-        canvas.translate(hingeX, hingeY);
+        canvas.translate(hingeX(side, progress), hingeY(side, progress));
         canvas.scale(side, side);
-        renderer.sheet(canvas, paper.folded(), paper.opened(), progress, !sample);
+        renderer.sheet(canvas, paper.folded(), paper.opened(), progress, !sample, lesson && lessonFolds == 0);
         if (scrapProgress < 1f) {
             renderer.scrap(canvas, scrap, scrapBounds.centerX(), scrapBounds.centerY(), scrapProgress);
         }
-        if (progress == 0f) drawTrace(canvas);
+        if (isLessonFolding() && !isAnimating() && pointer < 0) drawFoldGuide(canvas);
+        if (progress == 0f) {
+            drawCutGuide(canvas);
+            drawTrace(canvas);
+        }
         canvas.restore();
     }
 
@@ -177,9 +252,49 @@ public final class PaperCutView extends View {
         paint.setPathEffect(null);
     }
 
+    @Nullable private PaperCutLesson.Guide currentGuide() {
+        int index = paper.cutCount();
+        return lesson && !isLessonFolding() && index < PaperCutLesson.GUIDES.length
+                ? PaperCutLesson.GUIDES[index] : null;
+    }
+
+    private void drawCutGuide(Canvas canvas) {
+        PaperCutLesson.Guide guide = currentGuide();
+        if (guide == null || isAnimating()) return;
+        paint.setColor(0xffffd19a);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(.012f);
+        paint.setPathEffect(guideMarks);
+        canvas.drawPath(guide.path, paint);
+        paint.setPathEffect(null);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.drawCircle(guide.startX(), guide.startY(), .030f, paint);
+    }
+
+    private void drawFoldGuide(Canvas canvas) {
+        boolean down = lessonFolds == 0;
+        canvas.save();
+        if (!down) {
+            canvas.translate(0f, .5f);
+            canvas.rotate(-90f);
+        }
+        paint.setColor(0xcaffdbaa);
+        paint.setStrokeWidth(.012f);
+        paint.setPathEffect(guideMarks);
+        float half = down ? .95f : .46f;
+        canvas.drawLine(-half, 0f, half, 0f, paint);
+        paint.setPathEffect(null);
+        canvas.drawLine(0f, -.56f, 0f, .34f, paint);
+        canvas.drawLine(0f, .34f, -.16f, .13f, paint);
+        canvas.drawLine(0f, .34f, .16f, .13f, paint);
+        canvas.restore();
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (sample || unfolded || progress != 0f || board.isEmpty()) return false;
+        if (sample || isAnimating() || board.isEmpty()) return false;
+        if (isLessonFolding()) return handleFoldGesture(event);
+        if (unfolded || progress != 0f || (lesson && currentGuide() == null)) return false;
         float side = board.width() * .76f;
         float left = board.centerX() - side * .5f;
         float top = board.centerY() - side * .5f;
@@ -212,18 +327,60 @@ public final class PaperCutView extends View {
                 if (pointer < 0) return true;
                 append((event.getX() - left) / side, (event.getY() - top) / side, 0f);
                 if (size >= 6) {
+                    PaperCutLesson.Guide guide = currentGuide();
                     float[] cut = closedCut(dp(14) / side, dp(24) / side);
-                    if (cut != null && paper.cut(cut, scrap)) {
+                    if (cut != null && (guide == null || guide.follows(stroke, size)) && paper.cut(cut, scrap)) {
                         dropScrap();
                         onChanged.run();
-                    }
-                    else onInvalidCut.run();
+                    } else onInvalidCut.run();
                 }
                 cancelStroke();
                 return true;
             }
             case MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
                 cancelStroke();
+                return true;
+            }
+            default -> { return true; }
+        }
+    }
+
+    private boolean handleFoldGesture(MotionEvent event) {
+        boolean vertical = lessonFolds == 0;
+        float target = foldedTarget();
+        float side = sheetSide(target);
+        float x = (event.getX() - hingeX(side, target)) / side;
+        float y = (event.getY() - hingeY(side, target)) / side;
+        float along = vertical ? y : x;
+        float across = vertical ? x : y;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN -> {
+                if (along < -1.08f || along > .08f
+                        || across < (vertical ? -1.08f : -.08f) || across > 1.08f) return false;
+                getParent().requestDisallowInterceptTouchEvent(true);
+                pointer = event.getPointerId(0);
+                foldOrigin = along;
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE -> {
+                if (pointer < 0) return true;
+                float travel = Math.min(.42f, Math.max(0f, (along - foldOrigin) * .6f));
+                progress = target - travel;
+                invalidate();
+                return true;
+            }
+            case MotionEvent.ACTION_UP -> {
+                if (pointer < 0) return true;
+                pointer = -1;
+                if (along >= -.04f && along - foldOrigin >= .30f) advanceLessonFold();
+                else animateTo(target, 200);
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (pointer >= 0) {
+                    pointer = -1;
+                    animateTo(target, 200);
+                }
                 return true;
             }
             default -> { return true; }
@@ -303,21 +460,16 @@ public final class PaperCutView extends View {
         return amount * getResources().getDisplayMetrics().density;
     }
 
-    private static float[] leaf(float ax, float ay, float bx, float by,
-                                float cx, float cy, float dx, float dy) {
-        int half = 20;
-        float[] points = new float[half * 4];
-        for (int i = 0; i < half; i++) {
-            float t = i / (float) half;
-            float mid = 2f * t * (1f - t);
-            float start = (1f - t) * (1f - t);
-            float end = t * t;
-            points[i * 2] = start * ax + mid * cx + end * bx;
-            points[i * 2 + 1] = start * ay + mid * cy + end * by;
-            int other = (half + i) * 2;
-            points[other] = start * bx + mid * dx + end * ax;
-            points[other + 1] = start * by + mid * dy + end * ay;
-        }
-        return points;
+    private float sheetSide(float pose) {
+        return board.width() * (.76f - .52f * Math.min(pose, .5f));
     }
+
+    private float hingeX(float side, float pose) {
+        return board.centerX() - side * .5f * Math.max(0f, 1f - 2f * pose);
+    }
+
+    private float hingeY(float side, float pose) {
+        return board.centerY() - side * .5f * Math.min(1f, 2f * (1f - pose));
+    }
+
 }

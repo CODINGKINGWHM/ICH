@@ -36,6 +36,10 @@ final class PaperCutDocument {
         return !cuts.isEmpty();
     }
 
+    int cutCount() {
+        return cuts.size();
+    }
+
     boolean isFull() {
         return cuts.size() == MAX_CUTS;
     }

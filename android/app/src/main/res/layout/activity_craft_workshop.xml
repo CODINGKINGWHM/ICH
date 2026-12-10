@@ -22,44 +22,70 @@
         android:clipToPadding="false"
         android:padding="20dp">
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Feiyi.Card"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Feiyi.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <com.yingjian.feiyi.feature.craft.PaperCutView
+                        android:id="@+id/sample"
+                        android:layout_width="match_parent"
+                        android:layout_height="164dp"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/paper_cutting"
+                        android:textAppearance="@style/Feiyi.Headline" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/paper_workshop_copy"
+                        android:textAppearance="@style/Feiyi.Copy" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/start_lesson"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/paper_lesson_start" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/start_paper_cut"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/paper_start" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/paper_references"
+                android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-                <com.yingjian.feiyi.feature.craft.PaperCutView
-                    android:id="@+id/sample"
-                    android:layout_width="match_parent"
-                    android:layout_height="244dp"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/paper_cutting"
-                    android:textAppearance="@style/Feiyi.Headline" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="@string/paper_workshop_copy"
-                    android:textAppearance="@style/Feiyi.Copy" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/start_paper_cut"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/paper_start" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <LinearLayout
+                android:id="@+id/references"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

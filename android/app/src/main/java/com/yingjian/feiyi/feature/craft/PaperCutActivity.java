@@ -5,6 +5,8 @@ import android.graphics.Canvas;
 import android.graphics.Path;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -13,12 +15,15 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.databinding.ActivityPaperCutBinding;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
 public final class PaperCutActivity extends AppCompatActivity {
+    static final String EXTRA_LESSON = "paper_lesson";
+    static final String EXTRA_REFERENCE = "paper_reference";
     private static final int EXPORT_SIZE = 1024;
     private final ActivityResultLauncher<String> saveDocument = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("image/png"), this::export);
@@ -37,11 +42,23 @@ public final class PaperCutActivity extends AppCompatActivity {
                 float[] cut = state.getFloatArray("cut_" + index);
                 if (cut != null) cuts.add(cut);
             }
-            binding.paperCanvas.restore(cuts, state.getBoolean("unfolded"));
+            binding.paperCanvas.restore(cuts, state.getBoolean("unfolded"),
+                    state.getBoolean("lesson"), state.getInt("lesson_folds"));
+        } else if (getIntent().getBooleanExtra(EXTRA_LESSON, false)) {
+            binding.paperCanvas.startLesson();
+        }
+        int referenceIndex = getIntent().getIntExtra(EXTRA_REFERENCE, -1);
+        PaperCutPattern[] references = PaperCutPattern.values();
+        if (referenceIndex >= 0 && referenceIndex < references.length) {
+            PaperCutPattern reference = references[referenceIndex];
+            binding.reference.setVisibility(View.VISIBLE);
+            binding.reference.setText(getString(R.string.paper_reference_name, getString(reference.title)));
+            binding.reference.setOnClickListener(view -> showReference(reference));
         }
         binding.toolbar.setNavigationOnClickListener(view -> finish());
         binding.paperCanvas.setListeners(this::renderControls,
-                () -> binding.instructions.setText(R.string.paper_cut_retry));
+                () -> binding.instructions.setText(binding.paperCanvas.isLesson()
+                        ? R.string.paper_lesson_retry : R.string.paper_cut_retry));
         binding.undo.setOnClickListener(view -> binding.paperCanvas.undo());
         binding.fold.setOnClickListener(view -> binding.paperCanvas.toggleFold());
         binding.save.setOnClickListener(view -> saveDocument.launch("遗境智游-剪纸.png"));
@@ -53,6 +70,8 @@ public final class PaperCutActivity extends AppCompatActivity {
         ArrayList<float[]> cuts = binding.paperCanvas.snapshot();
         state.putInt("cut_count", cuts.size());
         state.putBoolean("unfolded", binding.paperCanvas.isUnfolded());
+        state.putBoolean("lesson", binding.paperCanvas.isLesson());
+        state.putInt("lesson_folds", binding.paperCanvas.lessonFolds());
         for (int index = 0; index < cuts.size(); index++) {
             state.putFloatArray("cut_" + index, cuts.get(index));
         }
@@ -61,12 +80,25 @@ public final class PaperCutActivity extends AppCompatActivity {
 
     private void renderControls() {
         PaperCutView paper = binding.paperCanvas;
-        boolean unfolded = paper.isUnfolded();
-        binding.instructions.setText(unfolded ? R.string.paper_open_hint : R.string.paper_folded_hint);
-        binding.undo.setEnabled(paper.hasCuts());
-        binding.fold.setEnabled(paper.hasCuts() || unfolded);
-        binding.fold.setText(unfolded ? R.string.paper_refold : R.string.paper_unfold);
+        binding.instructions.setText(paper.instruction());
+        binding.undo.setEnabled(paper.canUndo());
+        binding.fold.setEnabled(paper.canToggleFold());
+        binding.fold.setText(paper.foldLabel());
         binding.save.setEnabled(paper.canSave() && !saving);
+    }
+
+    private void showReference(PaperCutPattern pattern) {
+        FrameLayout panel = new FrameLayout(this);
+        PaperCutView sample = new PaperCutView(this, null);
+        sample.setContentDescription(getString(pattern.title));
+        sample.showSample(pattern);
+        int height = (int) (240 * getResources().getDisplayMetrics().density);
+        panel.addView(sample, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(pattern.title)
+                .setView(panel)
+                .setPositiveButton(R.string.paper_reference_continue, null)
+                .show();
     }
 
     private void export(Uri uri) {

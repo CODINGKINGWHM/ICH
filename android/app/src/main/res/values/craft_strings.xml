@@ -1,8 +1,24 @@
 <resources>
     <string name="craft_workshop">手作工坊</string>
     <string name="paper_cutting">折纸剪花</string>
-    <string name="paper_workshop_copy">在四层折纸上剪一刀，展开看看对称的花样。</string>
-    <string name="paper_start">开始剪纸</string>
+    <string name="paper_workshop_copy">把红纸对折两次，亲手剪出对称纹样。</string>
+    <string name="paper_lesson_start">跟做三刀团花</string>
+    <string name="paper_start">从空白纸自由剪</string>
+    <string name="paper_references">参考样式</string>
+    <string name="paper_pattern_flower">团花</string>
+    <string name="paper_pattern_butterfly">蝴蝶</string>
+    <string name="paper_pattern_window">窗花</string>
+    <string name="paper_reference_name">看参考 · %1$s</string>
+    <string name="paper_reference_continue">继续剪</string>
+    <string name="paper_lesson_fold_down">从纸的上半张向下拖，沿横折痕对折。</string>
+    <string name="paper_lesson_fold_right">从剩下的左半张向右拖，沿竖折痕再对折。</string>
+    <string name="paper_fold_down">向下折</string>
+    <string name="paper_fold_right">向右折</string>
+    <string name="paper_lesson_corner">第一刀剪外缘。从圆点出发，沿虚线剪到下边。</string>
+    <string name="paper_lesson_petal">第二刀剪花瓣。从圆点出发，沿虚线划一圈回到圆点。</string>
+    <string name="paper_lesson_leaf">第三刀剪叶片。从左边的圆点出发，沿虚线绕回左边。</string>
+    <string name="paper_lesson_retry">从圆点出发，沿着虚线剪到尽头，再松手。</string>
+    <string name="paper_lesson_reveal">点「展开」看看。纸内的花瓣会出现四份，折边上的半片叶子会镜像拼合。</string>
     <string name="paper_back">返回</string>
     <string name="paper_canvas_description">剪纸画布</string>
     <string name="paper_folded_hint">从一条纸边划到另一条，或在纸内围一圈镂空。</string>

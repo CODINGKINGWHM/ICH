@@ -42,24 +42,27 @@ final class PaperCutRenderer {
         canvas.restore();
     }
 
-    void sheet(Canvas canvas, Path folded, Path opened, float progress, boolean guides) {
+    void sheet(Canvas canvas, Path folded, Path opened, float progress, boolean guides, boolean freshSheet) {
         if (progress >= 1f) {
             shadow(canvas, opened, .014f, .021f);
-            artwork(canvas, opened);
+            if (freshSheet) face(canvas, opened, 0);
+            else artwork(canvas, opened);
             return;
         }
-        boolean second = progress > .5f;
+        boolean second = progress >= .5f;
         float phase = second ? (progress - .5f) * 2f : progress * 2f;
         float angle = (float) Math.PI * sharpen(phase);
         float lift = (float) Math.sin(angle);
-        stack(canvas, folded, second ? 2 : 4);
+        stack(canvas, folded, progress == 0f ? 4 : 2);
         if (second) {
             canvas.save();
             canvas.scale(-1f, 1f);
             stack(canvas, folded, 2);
             canvas.restore();
-            flap(canvas, folded, false, true, angle, lift);
-            flap(canvas, folded, true, true, angle, lift);
+            if (phase > 0f) {
+                flap(canvas, folded, false, true, angle, lift);
+                flap(canvas, folded, true, true, angle, lift);
+            }
         } else if (progress > 0f) {
             flap(canvas, folded, false, false, angle, lift);
         } else if (guides) {
@@ -105,7 +108,7 @@ final class PaperCutRenderer {
             float x = left ? -bounds[i] : bounds[i];
             float y = bounds[i + 1];
             float distance = horizontal ? y : x;
-            float perspective = 3.9f / (3.9f - distance * lift);
+            float perspective = 7.5f / (7.5f - distance * lift);
             projected[i] = horizontal ? x * perspective : x * cosine * perspective;
             projected[i + 1] = horizontal ? y * cosine * perspective : axis + (y - axis) * perspective;
         }
