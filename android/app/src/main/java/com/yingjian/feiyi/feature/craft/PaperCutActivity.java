@@ -2,7 +2,6 @@ package com.yingjian.feiyi.feature.craft;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Path;
 import android.net.Uri;
 import android.os.Bundle;
@@ -93,9 +92,7 @@ public final class PaperCutActivity extends AppCompatActivity {
             Canvas canvas = new Canvas(bitmap);
             canvas.translate(EXPORT_SIZE / 2f, EXPORT_SIZE / 2f);
             canvas.scale(476f, 476f);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setColor(PaperCutView.PAPER_COLOR);
-            canvas.drawPath(shape, paint);
+            new PaperCutRenderer().artwork(canvas, shape);
             return bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
         } catch (IOException | SecurityException error) {
             return false;

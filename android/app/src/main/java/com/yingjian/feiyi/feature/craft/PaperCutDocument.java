@@ -4,6 +4,8 @@ import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.RectF;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 
 /**
@@ -38,7 +40,7 @@ final class PaperCutDocument {
         return cuts.size() == MAX_CUTS;
     }
 
-    boolean cut(float[] polygon) {
+    boolean cut(float[] polygon, @Nullable Path scrap) {
         if (isFull()) return false;
         Path removed = polygon(polygon);
         RectF bounds = new RectF();
@@ -50,6 +52,7 @@ final class PaperCutDocument {
         if (!remaining.op(folded, removed, Path.Op.DIFFERENCE)) return false;
         cuts.add(polygon);
         folded.set(remaining);
+        if (scrap != null) scrap.set(overlap);
         reflect();
         return true;
     }

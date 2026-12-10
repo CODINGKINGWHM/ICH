@@ -3,17 +3,14 @@ package com.yingjian.feiyi.feature.craft;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.Nullable;
 
@@ -22,23 +19,23 @@ import com.yingjian.feiyi.R;
 import java.util.ArrayList;
 
 public final class PaperCutView extends View {
-    static final int PAPER_COLOR = 0xffad3b35;
-    private static final int LIGHT_PAPER = 0xffcb5444;
-    private static final int DARK_PAPER = 0xff912d29;
-
     private final PaperCutDocument paper = new PaperCutDocument();
+    private final PaperCutRenderer renderer = new PaperCutRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path trace = new Path();
+    private final Path scrap = new Path();
+    private final RectF scrapBounds = new RectF();
     private final RectF board = new RectF();
     private final float[] stroke = new float[PaperCutDocument.MAX_COORDINATES - 16];
-    private final Shader foldedPaper = new LinearGradient(0, 0, 1, 1, LIGHT_PAPER, DARK_PAPER, Shader.TileMode.CLAMP);
-    private final DashPathEffect crease = new DashPathEffect(new float[] { .036f, .023f }, 0f);
+    private final DashPathEffect cutMarks = new DashPathEffect(new float[] { .020f, .018f }, 0f);
     private int size;
     private int pointer = -1;
     private float progress;
+    private float scrapProgress = 1f;
     private boolean unfolded;
     private boolean sample;
     private ValueAnimator animation;
+    private ValueAnimator dropAnimation;
     private Runnable onChanged = () -> {};
     private Runnable onInvalidCut = () -> {};
 
@@ -54,12 +51,15 @@ public final class PaperCutView extends View {
 
     void showSample() {
         sample = true;
-        paper.cut(new float[] { 0f, .81f, .31f, .77f, .57f, .63f, .73f, .45f, .83f, .16f,
-                .82f, 0f, 1f, 0f, 1f, 1f, 0f, 1f });
-        paper.cut(new float[] { .14f, 0f, .25f, .17f, .23f, .32f, .15f, .27f, .08f, .13f, .08f, 0f });
-        paper.cut(new float[] { 0f, .37f, .19f, .40f, .31f, .49f, .19f, .53f, 0f, .51f });
-        paper.cut(new float[] { .28f, .36f, .49f, .35f, .61f, .18f, .49f, .18f, .35f, .25f });
-        paper.cut(new float[] { .38f, .60f, .52f, .56f, .58f, .45f, .50f, .47f });
+        // The outer lobes, petal-shaped holes, and dots all use the same cut paths as the editor.
+        paper.cut(new float[] { 0f, .84f, .12f, .80f, .23f, .84f, .38f, .80f, .48f, .71f,
+                .60f, .67f, .70f, .56f, .71f, .44f, .81f, .33f, .85f, .20f, .82f, .09f,
+                .86f, 0f, 1f, 0f, 1f, 1f, 0f, 1f }, null);
+        paper.cut(leaf(.075f, .075f, .39f, .37f, .28f, .03f, .03f, .26f), null);
+        paper.cut(leaf(.11f, .49f, .54f, .37f, .26f, .32f, .33f, .60f), null);
+        paper.cut(leaf(.20f, .18f, .65f, .14f, .42f, .03f, .48f, .27f), null);
+        paper.cut(leaf(.32f, .68f, .57f, .55f, .42f, .51f, .53f, .72f), null);
+        paper.cut(leaf(.44f, .22f, .57f, .27f, .54f, .16f, .43f, .34f), null);
         progress = 1f;
         unfolded = true;
         invalidate();
@@ -93,6 +93,7 @@ public final class PaperCutView extends View {
     }
 
     void undo() {
+        clearScrap();
         paper.undo();
         invalidate();
         onChanged.run();
@@ -101,11 +102,12 @@ public final class PaperCutView extends View {
     void toggleFold() {
         if (!paper.hasCuts() && !unfolded) return;
         cancelStroke();
+        clearScrap();
         unfolded = !unfolded;
         if (animation != null) animation.cancel();
         animation = ValueAnimator.ofFloat(progress, unfolded ? 1f : 0f);
-        animation.setDuration(390);
-        animation.setInterpolator(new AccelerateDecelerateInterpolator());
+        animation.setDuration(840);
+        animation.setInterpolator(new LinearInterpolator());
         animation.addUpdateListener(step -> {
             progress = (float) step.getAnimatedValue();
             invalidate();
@@ -117,6 +119,7 @@ public final class PaperCutView extends View {
     @Override
     protected void onDetachedFromWindow() {
         if (animation != null) animation.cancel();
+        clearScrap();
         super.onDetachedFromWindow();
     }
 
@@ -128,13 +131,7 @@ public final class PaperCutView extends View {
         float cx = getWidth() * .5f;
         float cy = getHeight() * .5f;
         board.set(cx - outer * .5f, cy - outer * .5f, cx + outer * .5f, cy + outer * .5f);
-        if (!sample) {
-            paint.setColor(0x2379593f);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1));
-            canvas.drawRoundRect(board, dp(8), dp(8), paint);
-            paint.setStyle(Paint.Style.FILL);
-        }
+        if (!sample) renderer.bench(canvas, getWidth(), getHeight());
         float side = outer * (.76f - .26f * progress);
         if (side <= 0f) return;
         float hingeX = cx - side * .5f * (1f - progress);
@@ -142,48 +139,42 @@ public final class PaperCutView extends View {
         canvas.save();
         canvas.translate(hingeX, hingeY);
         canvas.scale(side, side);
-        paint.setColor(PAPER_COLOR);
-        if (progress >= 1f) {
-            canvas.drawPath(paper.opened(), paint);
-        } else {
-            drawOpeningPanels(canvas);
-            paint.setShader(foldedPaper);
-            canvas.drawPath(paper.folded(), paint);
-            paint.setShader(null);
-            if (progress == 0f) drawMarks(canvas);
+        renderer.sheet(canvas, paper.folded(), paper.opened(), progress, !sample);
+        if (scrapProgress < 1f) {
+            renderer.scrap(canvas, scrap, scrapBounds.centerX(), scrapBounds.centerY(), scrapProgress);
         }
+        if (progress == 0f) drawTrace(canvas);
         canvas.restore();
     }
 
-    private void drawOpeningPanels(Canvas canvas) {
-        if (progress <= 0f) return;
-        paint.setColor(DARK_PAPER);
-        for (int quadrant = 1; quadrant < 4; quadrant++) {
-            canvas.save();
-            canvas.scale((quadrant & 1) == 0 ? 1f : -progress, (quadrant & 2) == 0 ? 1f : -progress);
-            canvas.drawPath(paper.folded(), paint);
-            canvas.restore();
-        }
+    private void clearScrap() {
+        if (dropAnimation != null) dropAnimation.cancel();
+        scrapProgress = 1f;
     }
 
-    private void drawMarks(Canvas canvas) {
-        canvas.save();
-        canvas.clipPath(paper.folded());
-        paint.setColor(0x99ffdcb3);
-        paint.setStrokeWidth(.012f);
-        paint.setPathEffect(crease);
-        canvas.drawLine(.025f, .026f, .98f, .026f, paint);
-        canvas.drawLine(.026f, .025f, .026f, .98f, paint);
-        paint.setPathEffect(null);
-        canvas.restore();
+    private void dropScrap() {
+        clearScrap();
+        scrap.computeBounds(scrapBounds, true);
+        scrapProgress = 0f;
+        dropAnimation = ValueAnimator.ofFloat(0f, 1f);
+        dropAnimation.setDuration(410);
+        dropAnimation.addUpdateListener(step -> {
+            scrapProgress = (float) step.getAnimatedValue();
+            invalidate();
+        });
+        dropAnimation.start();
+    }
+
+    private void drawTrace(Canvas canvas) {
         if (size < 4) return;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeWidth(.014f);
-        paint.setColor(Color.WHITE);
+        paint.setStrokeWidth(.010f);
+        paint.setColor(0xfff4d6a5);
+        paint.setPathEffect(cutMarks);
         canvas.drawPath(trace, paint);
-        paint.setStyle(Paint.Style.FILL);
+        paint.setPathEffect(null);
     }
 
     @Override
@@ -222,7 +213,10 @@ public final class PaperCutView extends View {
                 append((event.getX() - left) / side, (event.getY() - top) / side, 0f);
                 if (size >= 6) {
                     float[] cut = closedCut(dp(14) / side, dp(24) / side);
-                    if (cut != null && paper.cut(cut)) onChanged.run();
+                    if (cut != null && paper.cut(cut, scrap)) {
+                        dropScrap();
+                        onChanged.run();
+                    }
                     else onInvalidCut.run();
                 }
                 cancelStroke();
@@ -296,7 +290,7 @@ public final class PaperCutView extends View {
         if (distance == y) return x;
         if (distance == 1f - x) return 1f + y;
         if (distance == 1f - y) return 3f - x;
-        return x == 0f && y == 0f ? 0f : 4f - y;
+        return 4f - y;
     }
 
     private static void placeOnEdge(float[] points, int at, float perimeter) {
@@ -307,5 +301,23 @@ public final class PaperCutView extends View {
 
     private float dp(float amount) {
         return amount * getResources().getDisplayMetrics().density;
+    }
+
+    private static float[] leaf(float ax, float ay, float bx, float by,
+                                float cx, float cy, float dx, float dy) {
+        int half = 20;
+        float[] points = new float[half * 4];
+        for (int i = 0; i < half; i++) {
+            float t = i / (float) half;
+            float mid = 2f * t * (1f - t);
+            float start = (1f - t) * (1f - t);
+            float end = t * t;
+            points[i * 2] = start * ax + mid * cx + end * bx;
+            points[i * 2 + 1] = start * ay + mid * cy + end * by;
+            int other = (half + i) * 2;
+            points[other] = start * bx + mid * dx + end * ax;
+            points[other + 1] = start * by + mid * dy + end * ay;
+        }
+        return points;
     }
 }
