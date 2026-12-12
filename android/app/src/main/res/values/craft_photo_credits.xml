@@ -1,0 +1,9 @@
+<resources>
+    <string name="craft_photo_credits"><![CDATA[
+        <p><a href="https://commons.wikimedia.org/wiki/File:沈松柏在剪纸_20240630.jpg">沈松柏在剪纸</a><br>Auongkinghe · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+        <p><a href="https://commons.wikimedia.org/wiki/File:大理白族扎染布.jpg">大理白族扎染布</a><br>Cogburn CC · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></p>
+        <p><a href="https://commons.wikimedia.org/wiki/File:Beijing_printing_museum.wooden_movable_types.jpg">中国印刷博物馆木活字</a><br>Popolon · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+        <p>图片来自 Wikimedia Commons，已裁切及缩放，沿用原许可。</p>
+    ]]></string>
+    <color name="craft_sample_surface">#F1E9DE</color>
+</resources>

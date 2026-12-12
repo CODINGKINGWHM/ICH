@@ -11,8 +11,8 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="@string/paper_back"
         app:navigationIcon="@drawable/ic_back"
+        app:navigationContentDescription="@string/paper_back"
         app:navigationIconTint="?attr/colorOnSurface"
         app:title="@string/craft_workshop" />
 
@@ -20,72 +20,127 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:padding="20dp">
-
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="16dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Feiyi.Card"
+            <ImageView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <com.yingjian.feiyi.feature.craft.PaperCutView
-                        android:id="@+id/sample"
-                        android:layout_width="match_parent"
-                        android:layout_height="164dp"
-                        android:importantForAccessibility="no" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/paper_cutting"
-                        android:textAppearance="@style/Feiyi.Headline" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/paper_workshop_copy"
-                        android:textAppearance="@style/Feiyi.Copy" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/start_lesson"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/paper_lesson_start" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/start_paper_cut"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/paper_start" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:layout_height="216dp"
+                android:layout_marginTop="4dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/craft_paper_photo"
+                android:contentDescription="@string/craft_paper_photo_caption" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/paper_references"
-                android:textAppearance="?attr/textAppearanceTitleMedium" />
+                android:layout_marginTop="12dp"
+                android:text="@string/paper_cutting"
+                android:textAppearance="@style/Feiyi.Headline" />
 
-            <LinearLayout
-                android:id="@+id/references"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal" />
+                android:layout_marginTop="4dp"
+                android:text="@string/paper_workshop_copy"
+                android:textAppearance="@style/Feiyi.Copy" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paper_entry"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:paddingStart="0dp"
+                android:text="@string/craft_paper_entry" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutline" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
+                <ImageView
+                    android:layout_width="104dp"
+                    android:layout_height="86dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/craft_dye_photo"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/craft_dye_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/craft_dye_status"
+                        android:textAppearance="@style/Feiyi.Copy" />
+                </LinearLayout>
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutline" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
+                <ImageView
+                    android:layout_width="104dp"
+                    android:layout_height="86dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/craft_type_photo"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/craft_type_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/craft_type_status"
+                        android:textAppearance="@style/Feiyi.Copy" />
+                </LinearLayout>
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutline" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/photo_sources"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="0dp"
+                android:text="@string/craft_photo_sources" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

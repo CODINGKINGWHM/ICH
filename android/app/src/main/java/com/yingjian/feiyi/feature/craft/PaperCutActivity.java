@@ -81,9 +81,14 @@ public final class PaperCutActivity extends AppCompatActivity {
     private void renderControls() {
         PaperCutView paper = binding.paperCanvas;
         binding.instructions.setText(paper.instruction());
+        binding.undo.setVisibility(paper.hasCuts() ? View.VISIBLE : View.INVISIBLE);
         binding.undo.setEnabled(paper.canUndo());
-        binding.fold.setEnabled(paper.canToggleFold());
+        boolean foldReady = paper.canToggleFold();
+        binding.fold.setVisibility(foldReady || paper.isUnfolded() || !paper.isLesson()
+                ? View.VISIBLE : View.INVISIBLE);
+        binding.fold.setEnabled(foldReady);
         binding.fold.setText(paper.foldLabel());
+        binding.save.setVisibility(paper.isUnfolded() ? View.VISIBLE : View.INVISIBLE);
         binding.save.setEnabled(paper.canSave() && !saving);
     }
 

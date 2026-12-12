@@ -90,6 +90,10 @@ public final class PaperCutView extends View {
         return paper.hasCuts() && !isAnimating();
     }
 
+    boolean hasCuts() {
+        return paper.hasCuts();
+    }
+
     boolean canToggleFold() {
         if (isAnimating()) return false;
         if (lesson) return isLessonFolding() || paper.cutCount() == PaperCutLesson.GUIDES.length;
@@ -263,12 +267,12 @@ public final class PaperCutView extends View {
         if (guide == null || isAnimating()) return;
         paint.setColor(0xffffd19a);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(.012f);
+        paint.setStrokeWidth(.008f);
         paint.setPathEffect(guideMarks);
         canvas.drawPath(guide.path, paint);
         paint.setPathEffect(null);
         paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(guide.startX(), guide.startY(), .030f, paint);
+        canvas.drawCircle(guide.startX(), guide.startY(), .021f, paint);
     }
 
     private void drawFoldGuide(Canvas canvas) {

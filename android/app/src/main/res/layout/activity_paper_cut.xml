@@ -25,21 +25,12 @@
         android:layout_marginEnd="16dp"
         android:visibility="gone" />
 
-    <com.google.android.material.card.MaterialCardView
-        style="@style/Feiyi.Card"
+    <com.yingjian.feiyi.feature.craft.PaperCutView
+        android:id="@+id/paper_canvas"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="14dp"
-        android:layout_weight="1">
-
-        <com.yingjian.feiyi.feature.craft.PaperCutView
-            android:id="@+id/paper_canvas"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </com.google.android.material.card.MaterialCardView>
+        android:layout_marginBottom="12dp"
+        android:layout_weight="1" />
 
     <TextView
         android:id="@+id/instructions"
@@ -63,7 +54,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/undo"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
@@ -76,11 +67,12 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1.25"
-            android:text="@string/paper_unfold" />
+            android:text="@string/paper_unfold"
+            app:cornerRadius="7dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/save"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
