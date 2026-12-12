@@ -4,7 +4,8 @@
     <string name="craft_paper_photo_caption">沈松柏用剪刀裁剪纸样</string>
     <string name="craft_paper_entry">进入剪纸</string>
     <string name="craft_dye_title">扎染开布</string>
-    <string name="craft_dye_status">扎结、浸染、解结 · 筹备中</string>
+    <string name="craft_dye_status">在白布上扎结，染出蓝白纹样。</string>
+    <string name="craft_start_dye">去扎染 ›</string>
     <string name="craft_type_title">木活字印刷</string>
     <string name="craft_type_status">选字、排版、印刷 · 筹备中</string>
     <string name="craft_photo_sources">图片来源</string>

@@ -64,8 +64,12 @@
                 android:layout_height="1dp"
                 android:background="?attr/colorOutline" />
             <LinearLayout
+                android:id="@+id/dye_entry"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:paddingTop="16dp"
                 android:paddingBottom="16dp">
@@ -93,6 +97,12 @@
                         android:text="@string/craft_dye_status"
                         android:textAppearance="@style/Feiyi.Copy" />
                 </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/craft_start_dye"
+                    android:textColor="?attr/colorPrimary" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"

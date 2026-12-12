@@ -21,6 +21,7 @@ public final class CraftWorkshopActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(view -> finish());
         binding.paperEntry.setOnClickListener(view -> startActivity(new Intent(this, PaperIntroActivity.class)));
+        binding.dyeEntry.setOnClickListener(view -> startActivity(new Intent(this, TieDyeActivity.class)));
         binding.photoSources.setOnClickListener(view -> showPhotoSources());
     }
 

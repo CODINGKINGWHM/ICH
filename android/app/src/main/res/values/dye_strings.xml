@@ -1,0 +1,24 @@
+<resources>
+    <string name="dye_surface">扎染布面</string>
+    <string name="dye_phase_bind">扎结</string>
+    <string name="dye_phase_dip">靛蓝浸染</string>
+    <string name="dye_phase_untie">解结</string>
+    <string name="dye_phase_open">开布</string>
+    <string name="dye_small">小结</string>
+    <string name="dye_wide">大结</string>
+    <string name="dye_bind_hint">点布面扎结，按住已有的结可拖动。已扎 %1$d/%2$d 处。</string>
+    <string name="dye_dip_hint">布浸入染缸。扎紧的位置会留下浅色。</string>
+    <string name="dye_untie_hint">点麻绳逐个解开，还剩 %1$d 处。</string>
+    <string name="dye_open_hint">浅色纹样是刚才扎结的位置。大结留下的浅色范围更大。</string>
+    <string name="dye_limit">最多扎五处。可以拖动已有的结，或先撤销一个。</string>
+    <string name="dye_spacing">两处扎结太近，换个位置试试。</string>
+    <string name="dye_dip">浸入靛蓝</string>
+    <string name="dye_dipping">浸染中</string>
+    <string name="dye_untie_next">解开一处</string>
+    <string name="dye_undo">撤销上一个结</string>
+    <string name="dye_restart">再染一块</string>
+    <string name="dye_save">保存染布</string>
+    <string name="dye_saved">染布已保存</string>
+    <string name="dye_save_failed">染布保存失败，请重试</string>
+    <color name="craft_indigo">#25486A</color>
+</resources>

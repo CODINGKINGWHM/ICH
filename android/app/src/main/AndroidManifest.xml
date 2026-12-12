@@ -16,6 +16,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".feature.craft.TieDyeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".feature.craft.PaperIntroActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
