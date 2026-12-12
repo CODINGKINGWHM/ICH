@@ -1,5 +1,12 @@
 <resources>
     <string name="dye_surface">扎染布面</string>
+    <string name="dye_process_title">看实拍</string>
+    <string name="dye_process_caption">大理白族扎染染色</string>
+    <string name="dye_process_return">回到工作台</string>
+    <string name="dye_process_credits"><![CDATA[
+        Richard Weil 摄。<a href="https://commons.wikimedia.org/wiki/File:大理白族扎染染色_01.jpg">原图</a> ·
+        <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>。已裁切。
+    ]]></string>
     <string name="dye_phase_bind">扎结</string>
     <string name="dye_phase_dip">靛蓝浸染</string>
     <string name="dye_phase_untie">解结</string>

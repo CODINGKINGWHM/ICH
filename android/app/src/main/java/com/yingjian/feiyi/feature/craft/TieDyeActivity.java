@@ -6,15 +6,19 @@ import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.method.LinkMovementMethod;
 import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.text.HtmlCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.databinding.ActivityTieDyeBinding;
+import com.yingjian.feiyi.databinding.DialogDyeProcessBinding;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -52,6 +56,12 @@ public final class TieDyeActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         if (state != null) restore(state);
         binding.toolbar.setNavigationOnClickListener(view -> finish());
+        binding.toolbar.getMenu().add(R.string.dye_process_title)
+                .setOnMenuItemClickListener(item -> {
+                    showProcessPhoto();
+                    return true;
+                })
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
         binding.ties.check(wide ? R.id.dye_tie_wide : R.id.dye_tie_small);
         binding.ties.setOnCheckedChangeListener((group, checkedId) -> wide = checkedId == R.id.dye_tie_wide);
         binding.fabric.setListener(this::touchCloth);
@@ -80,6 +90,18 @@ public final class TieDyeActivity extends AppCompatActivity {
         });
         if (stage != Stage.BIND) prepareCloth(stage == Stage.DIP);
         refresh();
+    }
+
+    private void showProcessPhoto() {
+        DialogDyeProcessBinding reference = DialogDyeProcessBinding.inflate(getLayoutInflater());
+        reference.credits.setText(HtmlCompat.fromHtml(getString(R.string.dye_process_credits),
+                HtmlCompat.FROM_HTML_MODE_COMPACT));
+        reference.credits.setMovementMethod(LinkMovementMethod.getInstance());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dye_process_caption)
+                .setView(reference.getRoot())
+                .setPositiveButton(R.string.dye_process_return, null)
+                .show();
     }
 
     private void touchCloth(int knotIndex, float x, float y) {
@@ -124,8 +146,9 @@ public final class TieDyeActivity extends AppCompatActivity {
         busy = true;
         refresh();
         List<DyeCloth.Knot> pattern = new ArrayList<>(knots);
+        DyeCloth material = binding.fabric.clothMaterial();
         worker.execute(() -> {
-            Bitmap rendered = DyeCloth.render(pattern);
+            Bitmap rendered = material.render(pattern);
             runOnUiThread(() -> {
                 if (!alive) return;
                 dyed = rendered;

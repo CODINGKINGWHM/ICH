@@ -6,7 +6,6 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
@@ -23,13 +22,12 @@ public final class TieDyeView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF cloth = new RectF();
     private final RectF basin = new RectF();
+    private final RectF gatheredBounds = new RectF(-2.95f, -3.25f, 2.95f, 2.65f);
     private final float[] vertices = new float[(MESH + 1) * (MESH + 1) * 2];
-    private final Bitmap linen = DyeCloth.render(Collections.emptyList());
+    private final DyeCloth material;
+    private final Bitmap naturalCloth;
     private final Path cord = new Path();
     private final Shader water = new LinearGradient(0, -1, 0, 1, 0xff18354d, 0xff345e78,
-            Shader.TileMode.CLAMP);
-    private final Shader wetGather = new RadialGradient(0f, 0f, 3.85f,
-            new int[] { 0xff244666, 0xef2e5270, 0x002e5270 }, new float[] { 0f, .62f, 1f },
             Shader.TileMode.CLAMP);
 
     private List<DyeCloth.Knot> knots = Collections.emptyList();
@@ -51,7 +49,13 @@ public final class TieDyeView extends View {
 
     public TieDyeView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
+        material = new DyeCloth(getResources());
+        naturalCloth = material.render(Collections.emptyList());
         setFocusable(true);
+    }
+
+    DyeCloth clothMaterial() {
+        return material;
     }
 
     void setListener(OnClothGesture listener) {
@@ -119,10 +123,13 @@ public final class TieDyeView extends View {
     private void drawCloth(Canvas canvas) {
         if (cloth.isEmpty()) return;
         fillMesh();
-        paint.setColor(0x155a4733);
-        canvas.drawRect(cloth.left + 2, cloth.top + 4, cloth.right + 4, cloth.bottom + 7, paint);
+        for (int spread = 5; spread >= 1; spread--) {
+            paint.setColor((7 + (5 - spread) * 2) << 24 | 0x5a4733);
+            canvas.drawRoundRect(cloth.left + 1 - spread, cloth.top + 4 - spread,
+                    cloth.right + 2 + spread, cloth.bottom + 6 + spread, spread, spread, paint);
+        }
         paint.setAlpha(255);
-        Bitmap main = colored && dyed != null ? dyed : linen;
+        Bitmap main = colored && dyed != null ? dyed : naturalCloth;
         canvas.drawBitmapMesh(main, MESH, MESH, vertices, 0, null, 0, paint);
         if (dipping && dyed != null) {
             paint.setAlpha((int) (255 * Math.min(1f, immersion * 1.55f)));
@@ -169,35 +176,31 @@ public final class TieDyeView extends View {
         canvas.clipRect(cloth);
         canvas.translate(cloth.left + knot.x() * cloth.width(), cloth.top + knot.y() * cloth.height());
         canvas.scale(size, size);
-        if (colored) {
-            paint.setAlpha(255);
-            paint.setShader(wetGather);
-            canvas.drawCircle(0f, 0f, 3.85f, paint);
-            paint.setShader(null);
-        }
-        paint.setColor(colored ? 0x77203b57 : 0x42715b42);
-        for (int i = 0; i < 11; i++) {
-            canvas.save();
-            canvas.rotate(i * (360f / 11f));
-            canvas.drawOval(-.09f, -2.15f, .09f, -.30f, paint);
-            canvas.restore();
-        }
-        paint.setColor(colored ? 0xff233c54 : 0xffb8a287);
-        canvas.drawOval(-.78f, -.50f, .79f, .64f, paint);
+        canvas.rotate((knot.x() - knot.y()) * 37f);
+        paint.setAlpha(255);
+        boolean wet = colored || (dipping && immersion > .45f);
+        canvas.drawBitmap(wet ? material.wetGather : material.dryGather, null, gatheredBounds, paint);
+        paint.setColor(wet ? 0x6d122a40 : 0x58785c3b);
+        canvas.drawOval(-.94f, -.38f, .92f, .45f, paint);
         cord.reset();
-        cord.moveTo(-1.25f, .46f);
-        cord.cubicTo(-.48f, .98f, .82f, .63f, .89f, .02f);
-        cord.cubicTo(.96f, -.70f, -.85f, -.89f, -.73f, -.12f);
-        cord.cubicTo(-.61f, .65f, .68f, .88f, 1.24f, .55f);
+        cord.moveTo(-1.11f, .80f);
+        cord.cubicTo(-.73f, .79f, -.39f, .02f, -.03f, .15f);
+        cord.cubicTo(.43f, .33f, .99f, .28f, .81f, -.18f);
+        cord.cubicTo(.61f, -.59f, -.93f, -.69f, -.84f, -.06f);
+        cord.cubicTo(-.77f, .40f, -.11f, .32f, .14f, .13f);
+        cord.cubicTo(.54f, -.13f, .60f, .62f, 1.25f, .54f);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(.18f);
-        paint.setColor(0xff825e43);
+        paint.setStrokeWidth(.24f);
+        paint.setColor(0xff67543d);
         canvas.drawPath(cord, paint);
-        paint.setStrokeWidth(.087f);
-        paint.setColor(0xffe2c9a2);
+        canvas.translate(-.025f, -.035f);
+        paint.setStrokeWidth(.106f);
+        paint.setColor(wet ? 0xffbca98a : 0xffd9c5a4);
         canvas.drawPath(cord, paint);
         paint.setStyle(Paint.Style.FILL);
+        paint.setColor(wet ? 0xffa18b6d : 0xffbca785);
+        canvas.drawOval(-.12f, .04f, .24f, .29f, paint);
         canvas.restore();
     }
 
