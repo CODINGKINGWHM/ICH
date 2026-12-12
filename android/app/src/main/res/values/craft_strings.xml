@@ -7,7 +7,8 @@
     <string name="craft_dye_status">在白布上扎结，染出蓝白纹样。</string>
     <string name="craft_start_dye">去扎染 ›</string>
     <string name="craft_type_title">木活字印刷</string>
-    <string name="craft_type_status">选字、排版、印刷 · 筹备中</string>
+    <string name="craft_type_status">挑木字、刷墨，揭开自己的印样。</string>
+    <string name="craft_start_type">去印刷 ›</string>
     <string name="craft_photo_sources">图片来源</string>
     <string name="paper_workshop_copy">把一张红纸折两次，剪开后再展开。</string>
     <string name="paper_lesson_title">四瓣团花</string>

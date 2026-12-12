@@ -18,7 +18,7 @@ import androidx.core.text.HtmlCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.databinding.ActivityTieDyeBinding;
-import com.yingjian.feiyi.databinding.DialogDyeProcessBinding;
+import com.yingjian.feiyi.databinding.DialogCraftPhotoBinding;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -93,7 +93,9 @@ public final class TieDyeActivity extends AppCompatActivity {
     }
 
     private void showProcessPhoto() {
-        DialogDyeProcessBinding reference = DialogDyeProcessBinding.inflate(getLayoutInflater());
+        DialogCraftPhotoBinding reference = DialogCraftPhotoBinding.inflate(getLayoutInflater());
+        reference.referencePhoto.setImageResource(R.drawable.craft_dye_process);
+        reference.referencePhoto.setContentDescription(getString(R.string.dye_process_caption));
         reference.credits.setText(HtmlCompat.fromHtml(getString(R.string.dye_process_credits),
                 HtmlCompat.FROM_HTML_MODE_COMPACT));
         reference.credits.setMovementMethod(LinkMovementMethod.getInstance());
@@ -173,7 +175,7 @@ public final class TieDyeActivity extends AppCompatActivity {
         if (tied == 0) stage = Stage.OPEN;
         busy = true;
         refresh();
-        animate(tied == 0 ? 820 : 430, value -> release = value, () -> {
+        animate(tied == 0 ? 960 : 680, value -> release = value, () -> {
             releasingKnot = -1;
             busy = false;
         });

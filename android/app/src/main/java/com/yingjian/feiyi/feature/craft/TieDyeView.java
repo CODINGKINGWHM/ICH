@@ -99,10 +99,12 @@ public final class TieDyeView extends View {
             drawBasin(canvas, middleX, middleY, size, dipDepth);
             canvas.restoreToCount(layer);
         }
-        float looseCord = releasingKnot < 0 ? 0f : 1f - release;
-        float contraction = (Integer.bitCount(tied) + looseCord) / Math.max(1, knots.size());
         float wetForm = colored ? 1f : dipping ? smooth((immersion - .19f) / .66f) : 0f;
-        drape = (float) Math.sqrt(contraction) * wetForm;
+        float contraction = (Integer.bitCount(tied) + knotTension(releasingKnot)) / Math.max(1, knots.size());
+        // The remaining ties still hold the cloth together. Lay it flat on the last release.
+        float hang = tied != 0 ? .85f + .15f * contraction : knotTension(releasingKnot);
+        drape = hang * wetForm;
+        contraction = contraction * (1f - wetForm) + hang * wetForm;
         float halfWidth = size * (.5f - .075f * contraction - .154f * drape - .13f * dipDepth);
         float halfHeight = size * (.5f - .075f * contraction - .026f * drape - .17f * dipDepth);
         float clothY = middleY + size * (.13f * dipDepth - .055f * drape
@@ -177,8 +179,10 @@ public final class TieDyeView extends View {
                 int vertex = index / 2;
                 vertices[index++] = point[0];
                 vertices[index++] = point[1];
-                float folds = (float) (.56 * Math.sin(x * 28 + y * 3) + .44 * Math.cos(x * 51 - y * 5));
-                int light = (int) (255f - drape * (28f + folds * 24f));
+                float folds = (float) (.58 * Math.sin(x * 29 + y * 4 + .8 * Math.sin(y * 6))
+                        + .42 * Math.cos(x * 53 - y * 6));
+                float opening = foldOpening(x, y);
+                int light = (int) (255f - drape * (30f + folds * 29f) * (1f - .63f * opening));
                 int rgb = light << 16 | light << 8 | light;
                 shading[vertex] = 0xff000000 | rgb;
                 if (colored) revealColors[vertex] = Math.round(255 * revealAt(x, y)) << 24 | rgb;
@@ -191,40 +195,66 @@ public final class TieDyeView extends View {
         float dx = 0f;
         float dy = 0f;
         for (int i = 0; i < knots.size(); i++) {
-            float tension = knotTension(i);
-            if (tension == 0f) continue;
             DyeCloth.Knot knot = visibleKnot(i);
             float across = x - knot.x();
             float down = y - knot.y();
-            float influence = 1f - (across * across + down * down) / .052f;
+            float distance = across * across + down * down;
+            float influence = 1f - distance / .068f;
             if (influence <= 0f) continue;
+            float tension = 1f - localRelease(i, distance);
             float squeeze = influence * influence * tension * (knot.wide() ? .54f : .40f);
-            dx -= across * squeeze;
-            dy -= down * squeeze;
+            float spring = i == releasingKnot
+                    ? influence * (1f - tension) * tension * .72f * drape : 0f;
+            dx += across * (spring - squeeze);
+            dy += down * (spring - squeeze);
         }
         float fromCenter = x - .5f;
-        float tapered = fromCenter * (1f - .24f * drape * (1f - y));
-        float twist = drape * .052f * (2f * y - 1f);
-        float sag = drape * .14f * (1f - 4f * fromCenter * fromCenter) * y;
+        float tapered = fromCenter * (1f - drape * (.34f * (1f - y) + .07f
+                * (float) Math.sin(y * 8 + x * 2)));
+        float twist = drape * (.068f * (2f * y - 1f) + .033f * (float) Math.sin(y * 7));
+        float hem = (float) (.024 * Math.sin(x * 23 + y * 3) + .015 * Math.sin(x * 38 - y * 4));
+        float sag = drape * (.17f * (1f - 4f * fromCenter * fromCenter) * (.38f + .62f * y)
+                + (1f - y) * fromCenter * .07f + hem);
         point[0] = cloth.left + (.5f + tapered + twist + dx) * cloth.width();
         point[1] = cloth.top + (y + sag + dy) * cloth.height();
     }
 
     private float knotTension(int index) {
+        if (index < 0) return 0f;
         return (tied & 1 << index) != 0 ? 1f : index == releasingKnot ? 1f - release : 0f;
+    }
+
+    private float localRelease(int index, float squaredDistance) {
+        if (index != releasingKnot) return 1f - knotTension(index);
+        float delay = Math.min(.52f, squaredDistance * 8f);
+        return smooth((release - delay) / (1f - delay));
+    }
+
+    private float foldOpening(float x, float y) {
+        if (drape == 0f) return 0f;
+        float opened = 0f;
+        for (int i = 0; i < knots.size(); i++) {
+            if ((tied & 1 << i) != 0) continue;
+            DyeCloth.Knot knot = knots.get(i);
+            float dx = x - knot.x();
+            float dy = y - knot.y();
+            float distance = dx * dx + dy * dy;
+            opened = Math.max(opened, localRelease(i, distance) * (1f - smooth(distance / .075f)));
+        }
+        return opened;
     }
 
     private float revealAt(float x, float y) {
         float revealed = tied == 0 ? release : 0f;
         if (revealed >= 1f) return 1f;
         for (int i = 0; i < knots.size(); i++) {
-            float loose = 1f - knotTension(i);
-            if (loose <= 0f) continue;
+            if ((tied & 1 << i) != 0) continue;
             DyeCloth.Knot knot = knots.get(i);
             float across = x - knot.x();
             float down = y - knot.y();
-            float limit = knot.radius() * (1.1f + 1.16f * loose);
             float distance = across * across + down * down;
+            float loose = localRelease(i, distance);
+            float limit = knot.radius() * (1.1f + 1.16f * loose);
             if (distance >= limit * limit) continue;
             float rim = 1f - smooth(((float) Math.sqrt(distance) / limit - .72f) / .28f);
             revealed = Math.max(revealed, loose * rim);

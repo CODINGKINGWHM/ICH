@@ -1,0 +1,29 @@
+<resources>
+    <string name="type_surface">木活字版与印样</string>
+    <string name="type_photo_title">木活字实拍</string>
+    <string name="type_photo_credits"><![CDATA[
+        中国印刷博物馆藏木活字。<a href="https://commons.wikimedia.org/wiki/File:Beijing_printing_museum.wooden_movable_types.jpg">Popolon 摄</a> ·
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a><br><br>
+        <a href="https://ich.unesco.org/en/usl/wooden-movable-type-printing-of-china-00322">了解浙江瑞安木活字印刷</a>
+    ]]></string>
+    <string name="type_phase_compose">选字排版</string>
+    <string name="type_phase_ink">刷墨</string>
+    <string name="type_phase_press">覆纸压印</string>
+    <string name="type_phase_result">印样</string>
+    <string name="type_compose_hint">从字盘挑字。版上是反字，印样从右列读起。已排 %1$d/%2$d 字。</string>
+    <string name="type_ink_hint">在木字上来回刷墨。多刷几次颜色会更深，也可以一键刷匀。</string>
+    <string name="type_press_hint">纸已压在字面上。揭纸后就能看到正字和墨色深浅。</string>
+    <string name="type_result_hint">纸上的字从右列向左列读。调整刷墨，再印一张可以对比墨色。</string>
+    <string name="type_drawer_description">可选木活字</string>
+    <string name="type_undo">撤下末字</string>
+    <string name="type_start_ink">开始刷墨</string>
+    <string name="type_even_ink">均匀刷墨</string>
+    <string name="type_press">覆纸压印</string>
+    <string name="type_lift">揭纸</string>
+    <string name="type_edit">调整排字</string>
+    <string name="type_ink_again">再刷墨</string>
+    <string name="type_save">保存印样</string>
+    <string name="type_export_name">遗境智游-木活字.png</string>
+    <string name="type_export_success">印样已保存</string>
+    <string name="type_export_error">保存失败，请重试</string>
+</resources>

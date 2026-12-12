@@ -7,12 +7,12 @@
     android:paddingTop="12dp"
     android:paddingEnd="24dp">
     <ImageView
+        android:id="@+id/reference_photo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:adjustViewBounds="true"
-        android:contentDescription="@string/dye_process_caption"
-        android:scaleType="fitCenter"
-        android:src="@drawable/craft_dye_process" />
+        android:maxHeight="280dp"
+        android:scaleType="fitCenter" />
 
     <TextView
         android:id="@+id/credits"
