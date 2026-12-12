@@ -24,15 +24,22 @@ public final class TieDyeView extends View {
     private final RectF basin = new RectF();
     private final RectF gatheredBounds = new RectF(-2.95f, -3.25f, 2.95f, 2.65f);
     private final float[] vertices = new float[(MESH + 1) * (MESH + 1) * 2];
+    private final int[] shading = new int[(MESH + 1) * (MESH + 1)];
+    private final int[] revealColors = new int[shading.length];
+    private final float[] point = new float[2];
     private final DyeCloth material;
     private final Bitmap naturalCloth;
+    private final Bitmap wetCloth;
     private final Path cord = new Path();
+    private final Path edge = new Path();
     private final Shader water = new LinearGradient(0, -1, 0, 1, 0xff18354d, 0xff345e78,
             Shader.TileMode.CLAMP);
 
     private List<DyeCloth.Knot> knots = Collections.emptyList();
     private int tied;
-    private float gather = 1f;
+    private int releasingKnot = -1;
+    private float release = 1f;
+    private float drape;
     private float immersion;
     private Bitmap dyed;
     private boolean dipping;
@@ -51,6 +58,7 @@ public final class TieDyeView extends View {
         super(context, attrs);
         material = new DyeCloth(getResources());
         naturalCloth = material.render(Collections.emptyList());
+        wetCloth = material.renderWetCloth();
         setFocusable(true);
     }
 
@@ -63,12 +71,14 @@ public final class TieDyeView extends View {
     }
 
     void setCloth(List<DyeCloth.Knot> knots, int tied, @Nullable Bitmap dyed,
-                  float immersion, float gather, boolean dipping, boolean colored, boolean editable) {
+                  float immersion, int releasingKnot, float release,
+                  boolean dipping, boolean colored, boolean editable) {
         this.knots = knots;
         this.tied = tied;
         this.dyed = dyed;
         this.immersion = immersion;
-        this.gather = gather;
+        this.releasingKnot = releasingKnot;
+        this.release = release;
         this.dipping = dipping;
         this.colored = colored;
         this.editable = editable;
@@ -83,13 +93,21 @@ public final class TieDyeView extends View {
         float middleX = getWidth() * .5f;
         float middleY = getHeight() * .48f;
         float dipDepth = dipping ? (float) Math.sin(Math.PI * immersion) : 0f;
-        int numberTied = Integer.bitCount(tied);
-        if (dipping) drawBasin(canvas, middleX, middleY, size, dipDepth);
-        float contraction = numberTied == 0 && colored ? gather : gather * numberTied / Math.max(1, knots.size());
-        float half = size * (.5f - .075f * contraction
-                - .18f * dipDepth);
-        float clothY = middleY + size * .13f * dipDepth - (dipping ? size * .12f : 0f);
-        cloth.set(middleX - half, clothY - half, middleX + half, clothY + half);
+        if (dipping && immersion < 1f) {
+            int fade = Math.round(255f * (1f - smooth((immersion - .73f) / .27f)));
+            int layer = canvas.saveLayerAlpha(null, fade);
+            drawBasin(canvas, middleX, middleY, size, dipDepth);
+            canvas.restoreToCount(layer);
+        }
+        float looseCord = releasingKnot < 0 ? 0f : 1f - release;
+        float contraction = (Integer.bitCount(tied) + looseCord) / Math.max(1, knots.size());
+        float wetForm = colored ? 1f : dipping ? smooth((immersion - .19f) / .66f) : 0f;
+        drape = (float) Math.sqrt(contraction) * wetForm;
+        float halfWidth = size * (.5f - .075f * contraction - .154f * drape - .13f * dipDepth);
+        float halfHeight = size * (.5f - .075f * contraction - .026f * drape - .17f * dipDepth);
+        float clothY = middleY + size * (.13f * dipDepth - .055f * drape
+                - (dipping ? .12f * (1f - immersion) : 0f));
+        cloth.set(middleX - halfWidth, clothY - halfHeight, middleX + halfWidth, clothY + halfHeight);
         drawCloth(canvas);
         if (dipping) {
             paint.setColor(0x34295674);
@@ -123,21 +141,29 @@ public final class TieDyeView extends View {
     private void drawCloth(Canvas canvas) {
         if (cloth.isEmpty()) return;
         fillMesh();
+        traceEdge();
         for (int spread = 5; spread >= 1; spread--) {
+            canvas.save();
+            canvas.translate(spread * .70f, 2 + spread * .95f);
             paint.setColor((7 + (5 - spread) * 2) << 24 | 0x5a4733);
-            canvas.drawRoundRect(cloth.left + 1 - spread, cloth.top + 4 - spread,
-                    cloth.right + 2 + spread, cloth.bottom + 6 + spread, spread, spread, paint);
+            canvas.drawPath(edge, paint);
+            canvas.restore();
         }
         paint.setAlpha(255);
-        Bitmap main = colored && dyed != null ? dyed : naturalCloth;
-        canvas.drawBitmapMesh(main, MESH, MESH, vertices, 0, null, 0, paint);
-        if (dipping && dyed != null) {
-            paint.setAlpha((int) (255 * Math.min(1f, immersion * 1.55f)));
-            canvas.drawBitmapMesh(dyed, MESH, MESH, vertices, 0, null, 0, paint);
+        boolean fullyOpen = colored && tied == 0 && releasingKnot < 0 && dyed != null;
+        Bitmap base = fullyOpen ? dyed : colored ? wetCloth : naturalCloth;
+        canvas.drawBitmapMesh(base, MESH, MESH, vertices, 0, shading, 0, paint);
+        if (dipping) {
+            paint.setAlpha(Math.round(255f * smooth((immersion - .25f) / .49f)));
+            canvas.drawBitmapMesh(wetCloth, MESH, MESH, vertices, 0, shading, 0, paint);
             paint.setAlpha(255);
         }
+        if (colored && !fullyOpen && dyed != null) {
+            canvas.drawBitmapMesh(dyed, MESH, MESH, vertices, 0, revealColors, 0, paint);
+        }
         for (int i = 0; i < knots.size(); i++) {
-            if ((tied & 1 << i) != 0) drawCord(canvas, visibleKnot(i));
+            float strength = knotTension(i);
+            if (strength > 0f) drawCord(canvas, visibleKnot(i), strength);
         }
     }
 
@@ -147,39 +173,102 @@ public final class TieDyeView extends View {
             float y = row / (float) MESH;
             for (int col = 0; col <= MESH; col++) {
                 float x = col / (float) MESH;
-                float dx = 0;
-                float dy = 0;
-                for (int i = 0; i < knots.size(); i++) {
-                    if ((tied & 1 << i) == 0) continue;
-                    DyeCloth.Knot knot = visibleKnot(i);
-                    float across = x - knot.x();
-                    float down = y - knot.y();
-                    float influence = 1f - (across * across + down * down) / .052f;
-                    if (influence <= 0) continue;
-                    float squeeze = influence * influence * gather * (knot.wide() ? .54f : .40f);
-                    dx -= across * squeeze;
-                    dy -= down * squeeze;
-                }
-                vertices[index++] = cloth.left + (x + dx) * cloth.width();
-                vertices[index++] = cloth.top + (y + dy) * cloth.height();
+                project(x, y);
+                int vertex = index / 2;
+                vertices[index++] = point[0];
+                vertices[index++] = point[1];
+                float folds = (float) (.56 * Math.sin(x * 28 + y * 3) + .44 * Math.cos(x * 51 - y * 5));
+                int light = (int) (255f - drape * (28f + folds * 24f));
+                int rgb = light << 16 | light << 8 | light;
+                shading[vertex] = 0xff000000 | rgb;
+                if (colored) revealColors[vertex] = Math.round(255 * revealAt(x, y)) << 24 | rgb;
             }
         }
+    }
+
+    // Use the same warp for the mesh, the cords and hit testing.
+    private void project(float x, float y) {
+        float dx = 0f;
+        float dy = 0f;
+        for (int i = 0; i < knots.size(); i++) {
+            float tension = knotTension(i);
+            if (tension == 0f) continue;
+            DyeCloth.Knot knot = visibleKnot(i);
+            float across = x - knot.x();
+            float down = y - knot.y();
+            float influence = 1f - (across * across + down * down) / .052f;
+            if (influence <= 0f) continue;
+            float squeeze = influence * influence * tension * (knot.wide() ? .54f : .40f);
+            dx -= across * squeeze;
+            dy -= down * squeeze;
+        }
+        float fromCenter = x - .5f;
+        float tapered = fromCenter * (1f - .24f * drape * (1f - y));
+        float twist = drape * .052f * (2f * y - 1f);
+        float sag = drape * .14f * (1f - 4f * fromCenter * fromCenter) * y;
+        point[0] = cloth.left + (.5f + tapered + twist + dx) * cloth.width();
+        point[1] = cloth.top + (y + sag + dy) * cloth.height();
+    }
+
+    private float knotTension(int index) {
+        return (tied & 1 << index) != 0 ? 1f : index == releasingKnot ? 1f - release : 0f;
+    }
+
+    private float revealAt(float x, float y) {
+        float revealed = tied == 0 ? release : 0f;
+        if (revealed >= 1f) return 1f;
+        for (int i = 0; i < knots.size(); i++) {
+            float loose = 1f - knotTension(i);
+            if (loose <= 0f) continue;
+            DyeCloth.Knot knot = knots.get(i);
+            float across = x - knot.x();
+            float down = y - knot.y();
+            float limit = knot.radius() * (1.1f + 1.16f * loose);
+            float distance = across * across + down * down;
+            if (distance >= limit * limit) continue;
+            float rim = 1f - smooth(((float) Math.sqrt(distance) / limit - .72f) / .28f);
+            revealed = Math.max(revealed, loose * rim);
+        }
+        return revealed;
+    }
+
+    private void traceEdge() {
+        edge.rewind();
+        edge.moveTo(vertices[0], vertices[1]);
+        for (int col = 1; col <= MESH; col++) addEdgePoint(0, col);
+        for (int row = 1; row <= MESH; row++) addEdgePoint(row, MESH);
+        for (int col = MESH - 1; col >= 0; col--) addEdgePoint(MESH, col);
+        for (int row = MESH - 1; row > 0; row--) addEdgePoint(row, 0);
+        edge.close();
+    }
+
+    private void addEdgePoint(int row, int col) {
+        int index = 2 * (row * (MESH + 1) + col);
+        edge.lineTo(vertices[index], vertices[index + 1]);
+    }
+
+    private static float smooth(float fraction) {
+        float t = Math.max(0f, Math.min(1f, fraction));
+        return t * t * (3f - 2f * t);
     }
 
     private DyeCloth.Knot visibleKnot(int index) {
         return index == downKnot && movingKnot != null ? movingKnot : knots.get(index);
     }
 
-    private void drawCord(Canvas canvas, DyeCloth.Knot knot) {
+    private void drawCord(Canvas canvas, DyeCloth.Knot knot, float strength) {
         float size = cloth.width() * (knot.wide() ? .039f : .030f);
+        project(knot.x(), knot.y());
         canvas.save();
-        canvas.clipRect(cloth);
-        canvas.translate(cloth.left + knot.x() * cloth.width(), cloth.top + knot.y() * cloth.height());
+        canvas.clipPath(edge);
+        canvas.translate(point[0], point[1]);
         canvas.scale(size, size);
         canvas.rotate((knot.x() - knot.y()) * 37f);
-        paint.setAlpha(255);
+        int opacity = Math.round(255f * strength);
+        paint.setAlpha(opacity);
         boolean wet = colored || (dipping && immersion > .45f);
         canvas.drawBitmap(wet ? material.wetGather : material.dryGather, null, gatheredBounds, paint);
+        int rope = canvas.saveLayerAlpha(-2f, -2f, 2f, 2f, opacity);
         paint.setColor(wet ? 0x6d122a40 : 0x58785c3b);
         canvas.drawOval(-.94f, -.38f, .92f, .45f, paint);
         cord.reset();
@@ -201,6 +290,7 @@ public final class TieDyeView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(wet ? 0xffa18b6d : 0xffbca785);
         canvas.drawOval(-.12f, .04f, .24f, .29f, paint);
+        canvas.restoreToCount(rope);
         canvas.restore();
     }
 
@@ -209,11 +299,9 @@ public final class TieDyeView extends View {
         if (!editable || listener == null || cloth.isEmpty()) return false;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN -> {
-                touching = cloth.contains(event.getX(), event.getY());
+                downKnot = hit(event.getX(), event.getY());
+                touching = colored ? downKnot >= 0 : cloth.contains(event.getX(), event.getY());
                 if (!touching) return false;
-                float x = (event.getX() - cloth.left) / cloth.width();
-                float y = (event.getY() - cloth.top) / cloth.height();
-                downKnot = hit(x, y);
                 return true;
             }
             case MotionEvent.ACTION_UP -> {
@@ -249,12 +337,14 @@ public final class TieDyeView extends View {
 
     private int hit(float x, float y) {
         int closest = -1;
-        float smallest = .092f * .092f;
+        float touchRadius = Math.max(getResources().getDisplayMetrics().density * 22f, cloth.width() * .09f);
+        float smallest = touchRadius * touchRadius;
         for (int i = 0; i < knots.size(); i++) {
             if ((tied & 1 << i) == 0) continue;
             DyeCloth.Knot knot = knots.get(i);
-            float dx = x - knot.x();
-            float dy = y - knot.y();
+            project(knot.x(), knot.y());
+            float dx = x - point[0];
+            float dy = y - point[1];
             float distance = dx * dx + dy * dy;
             if (distance < smallest) {
                 closest = i;

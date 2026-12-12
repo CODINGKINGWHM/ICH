@@ -43,7 +43,8 @@ public final class TieDyeActivity extends AppCompatActivity {
     private Bitmap dyed;
     private int tied;
     private float immersion;
-    private float gather = 1f;
+    private int releasingKnot = -1;
+    private float release = 1f;
     private boolean busy;
     private boolean wide;
     private boolean alive = true;
@@ -70,7 +71,6 @@ public final class TieDyeActivity extends AppCompatActivity {
                 knots.clear();
                 dyed = null;
                 tied = 0;
-                gather = 1f;
                 immersion = 0f;
                 stage = Stage.BIND;
             } else if (stage == Stage.BIND && !knots.isEmpty()) {
@@ -166,14 +166,17 @@ public final class TieDyeActivity extends AppCompatActivity {
     }
 
     private void untie(int index) {
-        if (index < 0 || index >= knots.size() || (tied & (1 << index)) == 0) return;
+        if (busy || index < 0 || index >= knots.size() || (tied & (1 << index)) == 0) return;
+        releasingKnot = index;
+        release = 0f;
         tied &= ~(1 << index);
-        if (tied == 0) {
-            stage = Stage.OPEN;
-            busy = true;
-            animate(630, value -> gather = 1f - value, () -> busy = false);
-        }
+        if (tied == 0) stage = Stage.OPEN;
+        busy = true;
         refresh();
+        animate(tied == 0 ? 820 : 430, value -> release = value, () -> {
+            releasingKnot = -1;
+            busy = false;
+        });
     }
 
     private void animate(long duration, FractionUpdate update, Runnable done) {
@@ -233,7 +236,7 @@ public final class TieDyeActivity extends AppCompatActivity {
     }
 
     private void redraw() {
-        binding.fabric.setCloth(knots, tied, dyed, immersion, gather, stage == Stage.DIP,
+        binding.fabric.setCloth(knots, tied, dyed, immersion, releasingKnot, release, stage == Stage.DIP,
                 stage == Stage.UNTIE || stage == Stage.OPEN,
                 !busy && (stage == Stage.BIND || stage == Stage.UNTIE));
     }
@@ -258,7 +261,6 @@ public final class TieDyeActivity extends AppCompatActivity {
         stage = Stage.valueOf(state.getString("dyeStage", Stage.BIND.name()));
         tied = state.getInt("dyeTied");
         wide = state.getBoolean("dyeWide");
-        gather = stage == Stage.OPEN ? 0f : 1f;
         float[] points = state.getFloatArray("dyeKnots");
         if (points == null) return;
         for (int i = 0; i < points.length; i += 3) {

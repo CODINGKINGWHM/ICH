@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory;
 import com.yingjian.feiyi.R;
 
 import java.util.List;
+import java.util.Collections;
 
 final class DyeCloth {
     static final int SIZE = 640;
@@ -44,6 +45,14 @@ final class DyeCloth {
     }
 
     Bitmap render(List<Knot> knots) {
+        return render(knots, !knots.isEmpty());
+    }
+
+    Bitmap renderWetCloth() {
+        return render(Collections.emptyList(), true);
+    }
+
+    private Bitmap render(List<Knot> knots, boolean wet) {
         int[] pixels = new int[SIZE * SIZE];
         for (int row = 0; row < SIZE; row++) {
             float y = (row + .5f) / SIZE;
@@ -53,7 +62,7 @@ final class DyeCloth {
                 float edge = Math.min(Math.min(x, 1 - x), Math.min(y, 1 - y));
                 float texture = weave[index];
                 float mottling = (float) (.028 * Math.sin(x * 13.5 + y * 7) + .024 * Math.cos(y * 19 - x * 8));
-                float stain = knots.isEmpty() ? 0f : .93f + mottling;
+                float stain = wet ? .93f + mottling : 0f;
                 for (int i = 0; i < knots.size(); i++) {
                     Knot knot = knots.get(i);
                     float dx = (x - knot.x()) / knot.radius();
@@ -76,7 +85,7 @@ final class DyeCloth {
                     float resistance = core - rings;
                     stain = Math.min(stain, clamp(resistance));
                 }
-                float density = clamp(stain - (knots.isEmpty() ? 0f : texture * .0014f));
+                float density = clamp(stain - (wet ? texture * .0014f : 0f));
                 int alpha = (int) (255 * clamp((edge * SIZE - 1.45f + texture * .055f) / 2.0f));
                 pixels[index] = color(density, texture, alpha);
             }

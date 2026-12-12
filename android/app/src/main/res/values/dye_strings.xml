@@ -15,7 +15,7 @@
     <string name="dye_wide">大结</string>
     <string name="dye_bind_hint">点布面扎结，按住已有的结可拖动。已扎 %1$d/%2$d 处。</string>
     <string name="dye_dip_hint">布浸入染缸。扎紧的位置会留下浅色。</string>
-    <string name="dye_untie_hint">点麻绳逐个解开，还剩 %1$d 处。</string>
+    <string name="dye_untie_hint">点麻绳解结，松开的地方会先露出纹样。还剩 %1$d 处。</string>
     <string name="dye_open_hint">浅色纹样是刚才扎结的位置。大结留下的浅色范围更大。</string>
     <string name="dye_limit">最多扎五处。可以拖动已有的结，或先撤销一个。</string>
     <string name="dye_spacing">两处扎结太近，换个位置试试。</string>
