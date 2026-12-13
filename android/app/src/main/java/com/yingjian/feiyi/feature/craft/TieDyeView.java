@@ -212,7 +212,8 @@ public final class TieDyeView extends View {
         float tapered = fromCenter * (1f - drape * (.34f * (1f - y) + .07f
                 * (float) Math.sin(y * 8 + x * 2)));
         float twist = drape * (.068f * (2f * y - 1f) + .033f * (float) Math.sin(y * 7));
-        float hem = (float) (.024 * Math.sin(x * 23 + y * 3) + .015 * Math.sin(x * 38 - y * 4));
+        float hem = (float) ((.010 + .011 * y) * Math.sin(x * 15 + y * 3)
+                + (.004 + .004 * y) * Math.sin(x * 26 - y * 4));
         float sag = drape * (.17f * (1f - 4f * fromCenter * fromCenter) * (.38f + .62f * y)
                 + (1f - y) * fromCenter * .07f + hem);
         point[0] = cloth.left + (.5f + tapered + twist + dx) * cloth.width();

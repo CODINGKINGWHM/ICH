@@ -64,6 +64,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
         populateDrawer();
         binding.printingBench.setInkListener(this::brush);
+        binding.printingBench.setSwapListener(this::swap);
         binding.typeAdvance.setOnClickListener(view -> advance());
         binding.typeSecondary.setOnClickListener(view -> secondary());
         binding.typeEdit.setOnClickListener(view -> returnTo(Stage.COMPOSE));
@@ -127,9 +128,9 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 }
             }
             case INK -> {
-                if (hasInk) animate(Stage.COVERED, 530);
+                if (hasInk) animate(Stage.COVERED, 650);
             }
-            case COVERED -> animate(Stage.RESULT, 770);
+            case COVERED -> animate(Stage.RESULT, 1050);
             case RESULT -> saveDocument.launch(getString(R.string.type_export_name));
         }
     }
@@ -157,6 +158,18 @@ public final class WoodTypeActivity extends AppCompatActivity {
         Arrays.fill(ink, 0f);
         hasInk = false;
         refresh();
+    }
+
+    private void swap(int from, int to) {
+        if (stage != Stage.COMPOSE || busy || from == to) return;
+        char[] order = letters.toCharArray();
+        char first = order[from];
+        order[from] = order[to];
+        order[to] = first;
+        letters = new String(order);
+        refresh();
+        binding.printingBench.announceForAccessibility(getString(R.string.type_swap_done,
+                String.valueOf(order[to]), String.valueOf(order[from])));
     }
 
     private void brush(int slot, float amount) {
@@ -193,11 +206,12 @@ public final class WoodTypeActivity extends AppCompatActivity {
             binding.typeDrawer.getChildAt(i).setEnabled(letters.length() < WoodTypeView.CAPACITY);
         }
         binding.typeSecondary.setVisibility(stage == Stage.COVERED ? View.GONE : View.VISIBLE);
-        binding.typeEdit.setVisibility(stage == Stage.INK ? View.VISIBLE : View.GONE);
+        binding.typeEdit.setVisibility(stage == Stage.INK || stage == Stage.RESULT ? View.VISIBLE : View.GONE);
         binding.typeEdit.setEnabled(!busy);
         binding.typeSecondary.setEnabled(!busy && (!composing || !letters.isEmpty()));
         binding.typeAdvance.setEnabled(!busy && (!composing || !letters.isEmpty())
                 && (stage != Stage.INK || hasInk));
+        binding.typeEdit.setText(R.string.type_edit);
         switch (stage) {
             case COMPOSE -> {
                 binding.typePhase.setText(R.string.type_phase_compose);
@@ -211,7 +225,6 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 binding.typeHint.setText(R.string.type_ink_hint);
                 binding.typeAdvance.setText(R.string.type_press);
                 binding.typeSecondary.setText(R.string.type_even_ink);
-                binding.typeEdit.setText(R.string.type_edit);
             }
             case COVERED -> {
                 binding.typePhase.setText(R.string.type_phase_press);

@@ -10,10 +10,11 @@
     <string name="type_phase_ink">刷墨</string>
     <string name="type_phase_press">覆纸压印</string>
     <string name="type_phase_result">印样</string>
-    <string name="type_compose_hint">从字盘挑字。版上是反字，印样从右列读起。已排 %1$d/%2$d 字。</string>
-    <string name="type_ink_hint">在木字上来回刷墨。多刷几次颜色会更深，也可以一键刷匀。</string>
+    <string name="type_compose_hint">从字盘挑字，拖动两块木字换位。已排 %1$d/%2$d 字。</string>
+    <string name="type_swap_done">已交换“%1$s”和“%2$s”</string>
+    <string name="type_ink_hint">在字面来回刷墨。刷得多，印得深。</string>
     <string name="type_press_hint">纸已压在字面上。揭纸后就能看到正字和墨色深浅。</string>
-    <string name="type_result_hint">纸上的字从右列向左列读。调整刷墨，再印一张可以对比墨色。</string>
+    <string name="type_result_hint">反字已印成正字，从右列读起。可以调整排版再印一张。</string>
     <string name="type_drawer_description">可选木活字</string>
     <string name="type_undo">撤下末字</string>
     <string name="type_start_ink">开始刷墨</string>
