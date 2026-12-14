@@ -20,6 +20,11 @@ public final class CraftWorkshopActivity extends AppCompatActivity {
         ActivityCraftWorkshopBinding binding = ActivityCraftWorkshopBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(view -> finish());
+        binding.toolbar.getMenu().add(R.string.craft_my_works)
+                .setOnMenuItemClickListener(item -> {
+                    CraftWorks.showLibrary(this);
+                    return true;
+                }).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
         binding.paperEntry.setOnClickListener(view -> startActivity(new Intent(this, PaperIntroActivity.class)));
         binding.dyeEntry.setOnClickListener(view -> startActivity(new Intent(this, TieDyeActivity.class)));
         binding.typeEntry.setOnClickListener(view -> startActivity(new Intent(this, WoodTypeActivity.class)));

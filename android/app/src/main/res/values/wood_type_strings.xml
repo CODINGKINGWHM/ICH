@@ -1,4 +1,24 @@
 <resources>
+    <string name="type_choose_line">选诗句</string>
+    <string name="type_line_picker_title">诗句与短句</string>
+    <string name="type_line_free">自由排版</string>
+    <string name="type_line_option">%1$s\n%2$s · %3$s · %4$s</string>
+    <string name="type_line_card_title">《%1$s》</string>
+    <string name="type_line_next">%1$s\n第 %2$d/%3$d 格，写「%4$s」。</string>
+    <string name="type_line_ready">%1$s\n已排满 %2$d 格，可以刷墨。</string>
+    <string name="type_line_write">写「%1$s」</string>
+    <string name="type_line_result">印样从上往下读。字版上的镜像笔迹已正向印在纸上。</string>
+    <string name="type_line_ink">从上到下刷过每块木字。刷得多，印得深。</string>
+    <string name="type_line_switch_title">更换版式</string>
+    <string name="type_line_switch_body">更换后会清空当前排版，已经制好的木字仍可从字匣取用。</string>
+    <string name="type_line_switch_confirm">更换</string>
+    <string name="type_handwriting">手写制字</string>
+    <string name="type_my_glyphs">我的字匣</string>
+    <string name="type_undo_stroke">撤销一笔</string>
+    <string name="type_make_glyph">制成木字</string>
+    <string name="type_handwritten_glyph">手写字</string>
+    <string name="type_glyph_number">手写木字 %1$d</string>
+    <string name="type_glyphs_empty">手写制成的木字会收在这里。</string>
     <string name="type_surface">木活字版与印样</string>
     <string name="type_photo_title">木活字实拍</string>
     <string name="type_photo_credits"><![CDATA[

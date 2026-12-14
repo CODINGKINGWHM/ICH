@@ -1,4 +1,12 @@
 <resources>
+    <string name="craft_save_work">保存作品</string>
+    <string name="craft_store_work">存到工坊</string>
+    <string name="craft_export_png">导出 PNG</string>
+    <string name="craft_my_works">工坊作品</string>
+    <string name="craft_no_works">还没有保存的作品。</string>
+    <string name="craft_work_saved">已存到工坊作品</string>
+    <string name="craft_work_save_failed">保存失败，请重试。</string>
+    <string name="craft_work_read_failed">这张作品暂时无法打开。</string>
     <string name="craft_workshop">手作工坊</string>
     <string name="paper_cutting">折纸剪花</string>
     <string name="craft_paper_photo_caption">沈松柏用剪刀裁剪纸样</string>

@@ -20,8 +20,6 @@ import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.databinding.ActivityTieDyeBinding;
 import com.yingjian.feiyi.databinding.DialogCraftPhotoBinding;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -36,7 +34,9 @@ public final class TieDyeActivity extends AppCompatActivity {
     private final ArrayList<DyeCloth.Knot> knots = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ActivityResultLauncher<String> saveDocument = registerForActivityResult(
-            new ActivityResultContracts.CreateDocument("image/png"), this::save);
+            new ActivityResultContracts.CreateDocument("image/png"), uri -> {
+                if (uri != null) save(uri);
+            });
 
     private ActivityTieDyeBinding binding;
     private Stage stage = Stage.BIND;
@@ -84,7 +84,8 @@ public final class TieDyeActivity extends AppCompatActivity {
             switch (stage) {
                 case BIND -> startDye();
                 case UNTIE -> untie(Integer.numberOfTrailingZeros(tied));
-                case OPEN -> saveDocument.launch("遗境智游-扎染.png");
+                case OPEN -> CraftWorks.chooseDestination(this, () -> save(null),
+                        () -> saveDocument.launch("遗境智游-扎染.png"));
                 default -> { }
             }
         });
@@ -272,17 +273,13 @@ public final class TieDyeActivity extends AppCompatActivity {
 
     private void save(Uri uri) {
         Bitmap image = dyed;
-        if (uri == null || image == null || busy || stage != Stage.OPEN) return;
+        if (image == null || busy || stage != Stage.OPEN) return;
         busy = true;
         refresh();
         worker.execute(() -> {
-            boolean saved;
-            try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
-                saved = output != null && image.compress(Bitmap.CompressFormat.PNG, 100, output);
-            } catch (IOException | SecurityException error) {
-                saved = false;
-            }
-            int message = saved ? R.string.dye_saved : R.string.dye_save_failed;
+            boolean saved = CraftWorks.write(this, CraftWorks.Kind.DYE, uri, image);
+            int message = saved ? (uri == null ? R.string.craft_work_saved : R.string.dye_saved)
+                    : R.string.craft_work_save_failed;
             runOnUiThread(() -> {
                 if (!alive) return;
                 busy = false;

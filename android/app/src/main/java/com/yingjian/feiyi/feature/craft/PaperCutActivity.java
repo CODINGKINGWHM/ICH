@@ -17,8 +17,6 @@ import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.databinding.ActivityPaperCutBinding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.util.ArrayList;
 
 public final class PaperCutActivity extends AppCompatActivity {
@@ -26,7 +24,9 @@ public final class PaperCutActivity extends AppCompatActivity {
     static final String EXTRA_REFERENCE = "paper_reference";
     private static final int EXPORT_SIZE = 1024;
     private final ActivityResultLauncher<String> saveDocument = registerForActivityResult(
-            new ActivityResultContracts.CreateDocument("image/png"), this::export);
+            new ActivityResultContracts.CreateDocument("image/png"), uri -> {
+                if (uri != null) export(uri);
+            });
     private ActivityPaperCutBinding binding;
     private boolean saving;
 
@@ -61,7 +61,8 @@ public final class PaperCutActivity extends AppCompatActivity {
                         ? R.string.paper_lesson_retry : R.string.paper_cut_retry));
         binding.undo.setOnClickListener(view -> binding.paperCanvas.undo());
         binding.fold.setOnClickListener(view -> binding.paperCanvas.toggleFold());
-        binding.save.setOnClickListener(view -> saveDocument.launch("遗境智游-剪纸.png"));
+        binding.save.setOnClickListener(view -> CraftWorks.chooseDestination(this,
+                () -> export(null), () -> saveDocument.launch("遗境智游-剪纸.png")));
         renderControls();
     }
 
@@ -107,12 +108,14 @@ public final class PaperCutActivity extends AppCompatActivity {
     }
 
     private void export(Uri uri) {
-        if (uri == null || saving || !binding.paperCanvas.canSave()) return;
+        if (saving || !binding.paperCanvas.canSave()) return;
         Path shape = binding.paperCanvas.exportPath();
         saving = true;
         renderControls();
         new Thread(() -> {
-            int message = writePng(uri, shape) ? R.string.paper_export_success : R.string.paper_export_error;
+            int message = writePng(uri, shape)
+                    ? (uri == null ? R.string.craft_work_saved : R.string.paper_export_success)
+                    : R.string.craft_work_save_failed;
             runOnUiThread(() -> {
                 saving = false;
                 if (isFinishing() || isDestroyed()) return;
@@ -124,15 +127,12 @@ public final class PaperCutActivity extends AppCompatActivity {
 
     private boolean writePng(Uri uri, Path shape) {
         Bitmap bitmap = Bitmap.createBitmap(EXPORT_SIZE, EXPORT_SIZE, Bitmap.Config.ARGB_8888);
-        try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
-            if (out == null) return false;
+        try {
             Canvas canvas = new Canvas(bitmap);
             canvas.translate(EXPORT_SIZE / 2f, EXPORT_SIZE / 2f);
             canvas.scale(476f, 476f);
             new PaperCutRenderer().artwork(canvas, shape);
-            return bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-        } catch (IOException | SecurityException error) {
-            return false;
+            return CraftWorks.write(this, CraftWorks.Kind.PAPER, uri, bitmap);
         } finally {
             bitmap.recycle();
         }

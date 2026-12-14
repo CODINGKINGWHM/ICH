@@ -10,6 +10,7 @@ import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -25,6 +26,8 @@ import androidx.annotation.Nullable;
 import com.yingjian.feiyi.R;
 
 import java.util.Random;
+import java.util.List;
+import java.util.Collections;
 
 public final class WoodTypeView extends View {
     enum Stage { COMPOSE, INK, COVERED, RESULT }
@@ -48,6 +51,7 @@ public final class WoodTypeView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF tile = new RectF();
+    private final RectF glyphBounds = new RectF();
     private final Rect woodSample = new Rect();
     private final RectF sheet = new RectF(43, 47, 317, 433);
     private final RectF tray = new RectF(60, 71, 300, 413);
@@ -61,8 +65,9 @@ public final class WoodTypeView extends View {
     private final int[] printReveal = new int[paperLight.length];
     private final float touchSlop;
     private Bitmap printFace;
-    private String letters = "";
+    private List<WoodGlyph> letters = Collections.emptyList();
     private float[] ink = new float[CAPACITY];
+    private int lineSlots;
     private Stage stage = Stage.COMPOSE;
     private float transition = 1f;
     private boolean brushing;
@@ -96,14 +101,15 @@ public final class WoodTypeView extends View {
         swapListener = listener;
     }
 
-    void show(Stage stage, String letters, float[] ink, float transition) {
+    void show(Stage stage, List<WoodGlyph> letters, float[] ink, float transition, int lineSlots) {
         this.stage = stage;
         this.letters = letters;
         this.ink = ink;
         this.transition = transition;
+        this.lineSlots = lineSlots;
         if (stage != Stage.INK) brushing = false;
-        if (stage != Stage.COMPOSE || selectedSlot >= letters.length()) selectedSlot = -1;
-        if (stage != Stage.COMPOSE || pressedSlot >= letters.length()) clearDrag();
+        if (stage != Stage.COMPOSE || selectedSlot >= letters.size()) selectedSlot = -1;
+        if (stage != Stage.COMPOSE || pressedSlot >= letters.size()) clearDrag();
         if (stage != Stage.RESULT) printFace = null;
         invalidate();
     }
@@ -169,15 +175,18 @@ public final class WoodTypeView extends View {
         canvas.drawRect(77, 89, 283, 394, paint);
         paint.setColor(0x46624a34);
         canvas.drawRect(77, 89, 283, 95, paint);
-        for (int i = 0; i < CAPACITY; i++) {
+        int slots = lineSlots == 0 ? CAPACITY : lineSlots;
+        for (int i = 0; i < slots; i++) {
             placeTile(i);
-            if (i < letters.length() && (!dragging || i != pressedSlot)) {
+            if (i < letters.size() && (!dragging || i != pressedSlot)) {
                 drawTile(canvas, i, false);
             } else {
                 paint.setColor(0x253a2920);
                 canvas.drawRoundRect(tile, 2f, 2f, paint);
             }
-            if (i == (dragging ? targetSlot : selectedSlot)) drawSlotOutline(canvas);
+            boolean prompted = lineSlots != 0 && stage == Stage.COMPOSE && i == letters.size()
+                    && !dragging && selectedSlot < 0;
+            if (prompted || i == (dragging ? targetSlot : selectedSlot)) drawSlotOutline(canvas);
         }
     }
 
@@ -188,7 +197,7 @@ public final class WoodTypeView extends View {
                 3, 3, paint);
         paint.setColor(0xff66442d);
         canvas.drawRoundRect(tile.left, tile.top + 3, tile.right + 1f, tile.bottom + 4f, 3, 3, paint);
-        int seed = letters.charAt(slot) * 31;
+        int seed = letters.get(slot).key().hashCode() & 0x7fffffff;
         int width = wood.getWidth() / 2;
         int left = seed % (wood.getWidth() - width + 1);
         int top = (seed / 13) % (wood.getHeight() - width + 1);
@@ -209,15 +218,30 @@ public final class WoodTypeView extends View {
 
         canvas.scale(-1f, 1f, tile.centerX(), tile.centerY());
         float x = tile.centerX();
-        float baseline = tile.centerY() + 14;
-        paint.setTextSize(48f);
+        float textSize = lineSlots == 0 ? 48f : tile.height() * .86f;
+        float baseline = tile.centerY() + (lineSlots == 0 ? 14f : textSize * .30f);
+        paint.setTextSize(textSize);
         paint.setColor(0xff593b27);
-        canvas.drawText(letters, slot, slot + 1, x - 1.55f, baseline + 1.85f, paint);
+        drawGlyph(canvas, slot, x - 1.55f, baseline + 1.85f);
         paint.setColor(0xffd8b080);
-        canvas.drawText(letters, slot, slot + 1, x + .5f, baseline - .6f, paint);
+        drawGlyph(canvas, slot, x + .5f, baseline - .6f);
         paint.setColor(blend(0xffc8a576, 0xff201c18, ink[slot]));
-        canvas.drawText(letters, slot, slot + 1, x, baseline, paint);
+        drawGlyph(canvas, slot, x, baseline);
         canvas.restore();
+    }
+
+    private void drawGlyph(Canvas canvas, int slot, float x, float baseline) {
+        WoodGlyph glyph = letters.get(slot);
+        if (glyph.handwriting() == null) {
+            canvas.drawText(glyph.label(), x, baseline, paint);
+            return;
+        }
+        float size = paint.getTextSize();
+        float top = baseline - size * .80f;
+        glyphBounds.set(x - size / 2, top, x + size / 2, top + size);
+        paint.setColorFilter(new PorterDuffColorFilter(paint.getColor() | 0xff000000, PorterDuff.Mode.SRC_IN));
+        canvas.drawBitmap(glyph.handwriting(), null, glyphBounds, paint);
+        paint.setColorFilter(null);
     }
 
     private void drawSlotOutline(Canvas canvas) {
@@ -255,6 +279,12 @@ public final class WoodTypeView extends View {
     }
 
     private void placeTile(int i) {
+        if (lineSlots > 0) {
+            float pitch = 290f / lineSlots;
+            float top = 98f + i * pitch;
+            tile.set(WIDTH / 2f - 37f, top, WIDTH / 2f + 37f, top + pitch - 6f);
+            return;
+        }
         float left = 88f + i / ROWS * 106f;
         float top = 96f + i % ROWS * 75f;
         tile.set(left, top, left + 78f, top + 62f);
@@ -264,19 +294,20 @@ public final class WoodTypeView extends View {
         paint.setAlpha(255);
         canvas.drawBitmap(paper, null, sheet, paint);
         int layer = canvas.saveLayer(sheet, null);
-        paint.setTextSize(53f);
-        for (int i = 0; i < letters.length(); i++) {
+        for (int i = 0; i < letters.size(); i++) {
             if (ink[i] <= 0f) continue;
             placeTile(i);
+            float textSize = lineSlots == 0 ? 53f : tile.height() * 1.03f;
+            paint.setTextSize(textSize);
             float x = WIDTH - tile.centerX();
-            float baseline = tile.centerY() + 16f;
+            float baseline = tile.centerY() + (lineSlots == 0 ? 16f : textSize * .30f);
             float density = (float) Math.sqrt(ink[i]);
             paint.setColor(0xff3c3022);
             paint.setAlpha(Math.round(45f * density));
-            canvas.drawText(letters, i, i + 1, x + .6f, baseline + .32f, paint);
+            drawGlyph(canvas, i, x + .6f, baseline + .32f);
             paint.setColor(0xff2b261d);
             paint.setAlpha(Math.round(230 * density));
-            canvas.drawText(letters, i, i + 1, x, baseline, paint);
+            drawGlyph(canvas, i, x, baseline);
         }
         paint.setAlpha(255);
         paint.setXfermode(LIFT_INK);
@@ -446,7 +477,7 @@ public final class WoodTypeView extends View {
     }
 
     private int occupiedSlot(float x, float y) {
-        for (int i = 0; i < letters.length(); i++) {
+        for (int i = 0; i < letters.size(); i++) {
             placeTile(i);
             if (tile.contains(x, y)) return i;
         }
