@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.data.Repository;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -23,6 +24,8 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<String> catalogNote = new MutableLiveData<>();
     final MutableLiveData<String> detailNote = new MutableLiveData<>();
     final MutableLiveData<String> profileNote = new MutableLiveData<>();
+    final MutableLiveData<String> worksNote = new MutableLiveData<>();
+    final MutableLiveData<Boolean> worksLoading = new MutableLiveData<>(false);
     final MutableLiveData<List<Heritage>> catalog = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Heritage> detail = new MutableLiveData<>();
     final MutableLiveData<Profile> profile = new MutableLiveData<>();
@@ -43,7 +46,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         super(app);
         repository = new Repository(app);
         session = repository.session();
-        favoriteAccount = repository.localFavoriteAccount(session);
+        favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
     }
 
@@ -64,10 +67,12 @@ public final class FeiyiViewModel extends AndroidViewModel {
     void logout() {
         generation++;
         session = "";
-        favoriteAccount = "";
+        favoriteAccount = "guest";
         repository.signOut();
         profile.setValue(null);
         works.setValue(Collections.emptyList());
+        worksNote.setValue(null);
+        worksLoading.setValue(false);
         draft = new Work();
         signedIn.setValue(false);
     }
@@ -105,6 +110,16 @@ public final class FeiyiViewModel extends AndroidViewModel {
 
     boolean isFavorite(long id) { return repository.isLocalFavorite(favoriteAccount, id); }
 
+    String profileScope() { return favoriteAccount; }
+
+    List<Heritage> favorites() {
+        List<Heritage> items = new ArrayList<>();
+        for (Heritage item : catalog.getValue()) {
+            if (isFavorite(item.id)) items.add(item);
+        }
+        return items;
+    }
+
     boolean toggleFavorite(long id) {
         boolean selected = !isFavorite(id);
         repository.setLocalFavorite(favoriteAccount, id, selected);
@@ -120,7 +135,21 @@ public final class FeiyiViewModel extends AndroidViewModel {
         profileNote.setValue(null);
         String token = session;
         execute(() -> repository.profile(token), profile::setValue, this::handlePrivateError);
-        execute(() -> repository.works(token), works::setValue, this::handlePrivateError);
+    }
+
+    void loadWorks() {
+        if (session.isEmpty() || Boolean.TRUE.equals(worksLoading.getValue())) return;
+        worksNote.setValue(null);
+        worksLoading.setValue(true);
+        String token = session;
+        execute(() -> repository.works(token), items -> {
+            works.setValue(items);
+            worksLoading.setValue(false);
+        }, error -> {
+            worksLoading.setValue(false);
+            worksNote.setValue(explain(error));
+            handlePrivateError(error);
+        });
     }
 
     void saveProfile(String nickname, String bio) {

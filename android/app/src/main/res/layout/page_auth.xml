@@ -94,5 +94,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/register" />
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Material3.Button.TextButton"
+            android:id="@+id/guest_access"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/my_guest_access" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

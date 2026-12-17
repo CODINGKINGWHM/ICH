@@ -18,6 +18,11 @@ public class CatalogService {
         return heritage.selectList(Wrappers.<Heritage>query().orderByAsc("id"));
     }
 
+    public List<Heritage> byIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return heritage.selectList(Wrappers.<Heritage>query().in("id", ids).orderByAsc("id"));
+    }
+
     public Heritage detail(long id) {
         Heritage entry = heritage.selectById(id);
         if (entry == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该非遗项目不存在");

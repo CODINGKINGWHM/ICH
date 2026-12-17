@@ -1,99 +1,61 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="24dp">
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Feiyi.Headline"
-            android:layout_marginTop="5dp"
-            android:text="@string/profile_title" />
-
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Feiyi.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="13dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-                <TextView
-                    android:id="@+id/name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                <TextView
-                    android:id="@+id/account"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/Feiyi.Copy"
-                    android:layout_marginTop="4dp" />
-
-                <TextView
-                    android:id="@+id/bio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/Feiyi.Copy"
-                    android:layout_marginTop="7dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:id="@+id/edit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/edit_profile"
-                    android:layout_marginTop="7dp" />
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="24dp">
+        <com.google.android.material.card.MaterialCardView style="@style/Feiyi.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
+                <FrameLayout android:id="@+id/avatar_action"
+                    android:layout_width="72dp" android:layout_height="72dp"
+                    android:clickable="true" android:focusable="true"
+                    android:contentDescription="@string/my_local_avatar">
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/avatar" android:layout_width="68dp" android:layout_height="68dp"
+                        android:background="?attr/colorPrimaryContainer" android:scaleType="centerCrop"
+                        android:importantForAccessibility="no" app:shapeAppearanceOverlay="@style/MyAvatarShape" />
+                    <ImageView android:layout_width="27dp" android:layout_height="27dp"
+                        android:layout_gravity="bottom|end" android:padding="5dp"
+                        android:background="@drawable/bg_my_camera" android:src="@drawable/ic_my_camera"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="14dp" android:orientation="vertical">
+                    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/Feiyi.Headline" />
+                    <TextView android:id="@+id/account" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/Feiyi.Copy" />
+                    <TextView android:id="@+id/bio" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textAppearance="@style/Feiyi.Copy" android:maxLines="2" />
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/edit"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:layout_marginTop="20dp"
-            android:text="@string/my_works" />
+        <com.google.android.material.card.MaterialCardView style="@style/Feiyi.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/favorites"
+                    style="@style/MyProfileRow" android:text="@string/catalog_favorite" android:drawableStart="@drawable/ic_catalog_bookmark" />
+                <View style="@style/MyProfileDivider" />
+                <TextView android:id="@+id/my_works"
+                    style="@style/MyProfileRow" android:text="@string/my_works" android:drawableStart="@drawable/ic_my_works" />
+                <View style="@style/MyProfileDivider" />
+                <TextView android:id="@+id/personality"
+                    style="@style/MyProfileRow" android:text="@string/my_personality" android:drawableStart="@drawable/ic_my_radar" />
+                <View style="@style/MyProfileDivider" />
+                <TextView android:id="@+id/assistant"
+                    style="@style/MyProfileRow" android:text="@string/my_assistant" android:drawableStart="@drawable/ic_my_chat" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:id="@+id/message"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Feiyi.Copy"
-            android:layout_marginTop="7dp"
-            android:text="@string/profile_empty" />
-
-        <com.google.android.material.button.MaterialButton
-            style="@style/Widget.Material3.Button.TextButton"
-            android:id="@+id/retry"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/reload"
-            android:visibility="gone" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/works"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false"
-            android:clipToPadding="false" />
-
-        <com.google.android.material.button.MaterialButton
-            style="@style/Widget.Material3.Button.TextButton"
-            android:id="@+id/logout"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/logout"
-            android:layout_marginTop="14dp" />
+        <com.google.android.material.card.MaterialCardView style="@style/Feiyi.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+            <TextView android:id="@+id/settings"
+                style="@style/MyProfileRow" android:text="@string/my_settings" android:drawableStart="@drawable/ic_my_settings" />
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

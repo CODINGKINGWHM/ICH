@@ -12,6 +12,8 @@ interface FeiyiApi {
     @GET("api/heritage/{id}") Call<Envelope<Heritage>> detail(@Path("id") long id);
     @GET("api/me") Call<Envelope<Profile>> profile(@Header("Authorization") String bearer);
     @PUT("api/me") Call<Envelope<Profile>> saveProfile(@Header("Authorization") String bearer, @Body Profile input);
+    @POST("api/ai/interest-recommendation") Call<Envelope<String>> recommendInterest(
+            @Header("Authorization") String bearer, @Body InterestRequest input);
     @GET("api/works") Call<Envelope<List<Work>>> works(@Header("Authorization") String bearer);
     @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body Work input);
     @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body Work input);
